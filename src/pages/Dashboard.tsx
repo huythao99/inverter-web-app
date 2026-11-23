@@ -67,8 +67,8 @@ export function Dashboard() {
 
   const tabs = [
     { id: 'inverter' as TabType, label: 'Hoà lưới', icon: Cpu, count: inverters.length },
-    { id: 'charger' as TabType, label: 'Bộ sạc', icon: BatteryCharging, count: chargers.length },
     { id: 'hybrid' as TabType, label: 'Hybrid', icon: Shuffle, count: hybrids.length },
+    { id: 'charger' as TabType, label: 'Bộ sạc', icon: BatteryCharging, count: chargers.length },
   ];
 
   const activeList =

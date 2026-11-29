@@ -69,6 +69,17 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
   const fresh = !!adv?.advAt && (!adv.requestAt || new Date(adv.advAt).getTime() >= new Date(adv.requestAt).getTime());
   const a = fresh ? (adv?.adv ?? null) : null;
 
+  // Menu đã mở mà chưa có $ADV mới: hỏi máy lại mỗi 5 s. Server xoá $ADV khi máy
+  // gửi $INFO (khởi động lại, có máy gửi cả lúc lưu flash) và máy chỉ gửi $ADV khi
+  // được hỏi: không hỏi lại thì hộp thoại đứng ở "Đang đọc cài đặt từ máy".
+  const missingAdv = unlocked && !hwTest && !a;
+  useEffect(() => {
+    if (!missingAdv) return;
+    void readHybridAdvanced(deviceId).catch(() => {});
+    const t = setInterval(() => void readHybridAdvanced(deviceId).catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [missingAdv, deviceId]);
+
   // Trang hiệu chỉnh mở: máy hỏi $GET,ADV mỗi giây (gia hạn mỗi 20 s).
   useEffect(() => {
     if (!unlocked || !calOpen) return;
@@ -353,6 +364,8 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
       setUnsaved(false);
       setApplied({});
       setMessage({ ok: true, text: 'Đã lưu cài đặt vào máy.' });
+      // Đọc lại giá trị máy đang chạy sau khi lưu.
+      setTimeout(() => void readHybridAdvanced(deviceId).catch(() => {}), 2000);
     } catch (err) {
       setMessage({ ok: false, text: errText(err) });
     } finally {

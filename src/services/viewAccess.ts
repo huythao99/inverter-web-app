@@ -1,17 +1,23 @@
 import { useEffect } from 'react';
 
 /**
- * Read-only access to someone else's device, attached to the API calls of
- * that one device only:
- *  - invite: signed-in viewer, header `X-View-Owner: <ownerUid>`
- *  - link:   anonymous visitor of a public link, header `X-View-Token`
+ * Access to someone else's device, attached to the API calls of that one
+ * device only:
+ *  - invite:  signed-in viewer, header `X-View-Owner: <ownerUid>` (GET only)
+ *  - link:    anonymous visitor of a public link, header `X-View-Token`
+ *  - technician: "kỹ thuật viên" account, header `X-Technician-Owner:
+ *             <ownerUid>` (GET, plus changes with the "control" level)
  */
 export interface ViewAccess {
-  kind: 'inverter' | 'charger';
+  kind: 'inverter' | 'charger' | 'hybrid';
   deviceId: string;
   owner?: string;
   token?: string;
+  technician?: 'view' | 'control';
 }
+
+/** Changes (non-GET) are allowed: technician with the "control" level. */
+export const canChange = (v: ViewAccess) => v.technician === 'control';
 
 let current: ViewAccess | null = null;
 let currentKey = '';
@@ -30,7 +36,8 @@ function setViewAccess(v: ViewAccess | null) {
 /** True when `url` (relative to /api/user) targets the shared device. */
 export function isViewedDeviceUrl(url: string | undefined, v: ViewAccess): boolean {
   if (!url) return false;
-  const base = `${v.kind === 'inverter' ? '/devices' : '/chargers'}/${encodeURIComponent(v.deviceId)}`;
+  const root = v.kind === 'inverter' ? '/devices' : v.kind === 'hybrid' ? '/hybrids' : '/chargers';
+  const base = `${root}/${encodeURIComponent(v.deviceId)}`;
   const path = url.split('?')[0];
   return path === base || path.startsWith(`${base}/`);
 }

@@ -474,3 +474,32 @@ export interface ShareGroupOverview {
   };
   members: ShareOverviewMember[];
 }
+
+// ---- Kỹ thuật viên (technician role) ----------------------------------------
+export interface TechnicianMe {
+  technician: boolean;
+  active?: boolean;
+  name?: string | null;
+  level?: 'view' | 'control';
+  maxDevices?: number;
+  used?: number;
+}
+/** A customer's device this technician services; owner null = not installed yet. */
+export interface ServicedDevice {
+  assignmentId: string;
+  deviceId: string;
+  ownerUid: string | null;
+  ownerEmail: string | null;
+  ownerName: string | null;
+  kind: 'inverter' | 'charger' | 'hybrid' | null;
+  deviceName: string | null;
+  description: string | null;
+}
+/** A technician servicing some of my devices (read only). */
+export interface MyTechnician {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  level: 'view' | 'control';
+  devices: { deviceId: string; kind: string | null }[];
+}

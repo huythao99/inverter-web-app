@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BarChart3, Download, History, Save, Settings } from 'lucide-react';
+import { ArrowLeft, BarChart3, Download, Eye, History, Save, Settings } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ActivityLog } from '../components/ActivityLog';
@@ -12,6 +12,9 @@ import { HybridEnergyCard } from '../components/hybrid/HybridEnergyCard';
 import { HybridSettings } from '../components/hybrid/settings/HybridSettings';
 import { DeleteDeviceButton } from '../components/DeleteDeviceButton';
 import { useHybridMqtt } from '../hooks/useHybridMqtt';
+import { useAuth } from '../contexts/AuthContext';
+import { useViewAccess } from '../services/viewAccess';
+import type { ViewAccess } from '../services/viewAccess';
 import {
   deleteHybrid,
   getHybridDevice,
@@ -35,12 +38,28 @@ type TabType = 'overview' | 'settings' | 'update' | 'history';
  */
 export function HybridDetail() {
   const { deviceId } = useParams<{ deviceId: string }>();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  // ?owner=<uid>&tech=view|control: a customer's hybrid opened through the
+  // technician role (hybrids are not shared read-only).
+  const ownerParam = searchParams.get('owner');
+  const techParam = searchParams.get('tech');
+  const viewOwner =
+    ownerParam && ownerParam !== user?.uid && (techParam === 'view' || techParam === 'control')
+      ? ownerParam
+      : undefined;
+  const techLevel = viewOwner ? (techParam as 'view' | 'control') : undefined;
+  const isOwner = !viewOwner;
+  const readOnly = techLevel === 'view';
+  const viewAccess: ViewAccess | null =
+    deviceId && viewOwner ? { kind: 'hybrid', deviceId, owner: viewOwner, technician: techLevel } : null;
+  useViewAccess(viewAccess);
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [deviceName, setDeviceName] = useState('');
   const [isEditingName, setIsEditingName] = useState(false);
 
-  const { isDeviceOnline } = useHybridMqtt(deviceId);
+  const { isDeviceOnline } = useHybridMqtt(deviceId, viewOwner);
 
   const deviceQuery = useQuery({
     queryKey: ['hybrid-device', deviceId],
@@ -117,10 +136,15 @@ export function HybridDetail() {
   const device = deviceQuery.data;
   const latest = latestQuery.data;
   const src = latest?.tlm?.SRC ?? latest?.cfg?.SRC ?? settingQuery.data?.src ?? null;
+  // Technician with "view": no settings / update screens.
   const tabs = [
     { id: 'overview' as TabType, label: 'Tổng quan', icon: BarChart3 },
-    { id: 'settings' as TabType, label: 'Cài đặt', icon: Settings },
-    { id: 'update' as TabType, label: 'Cập nhật', icon: Download },
+    ...(readOnly
+      ? []
+      : [
+          { id: 'settings' as TabType, label: 'Cài đặt', icon: Settings },
+          { id: 'update' as TabType, label: 'Cập nhật', icon: Download },
+        ]),
     { id: 'history' as TabType, label: 'Lịch sử', icon: History },
   ];
 
@@ -140,7 +164,7 @@ export function HybridDetail() {
             <ArrowLeft className="w-5 h-5 text-gray-700" />
           </Link>
           <div className="flex-1 min-w-0">
-            {isEditingName ? (
+            {isEditingName && isOwner ? (
               <div className="flex items-center space-x-2">
                 <input
                   type="text"
@@ -159,8 +183,8 @@ export function HybridDetail() {
               </div>
             ) : (
               <h1
-                className="text-lg font-bold text-gray-900 truncate cursor-pointer hover:text-blue-600"
-                onClick={() => setIsEditingName(true)}
+                className={`text-lg font-bold text-gray-900 truncate ${isOwner ? 'cursor-pointer hover:text-blue-600' : ''}`}
+                onClick={() => isOwner && setIsEditingName(true)}
               >
                 {device?.deviceName || device?.deviceId}
               </h1>
@@ -170,9 +194,18 @@ export function HybridDetail() {
               <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-medium">
                 Hybrid
               </span>
+              {techLevel && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                    readOnly ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'
+                  }`}
+                >
+                  <Eye className="w-3 h-3" /> {readOnly ? 'Chỉ xem' : 'Kỹ thuật viên'}
+                </span>
+              )}
             </div>
           </div>
-          {deviceId && (
+          {deviceId && isOwner && (
             <DeleteDeviceButton
               deviceName={device?.deviceName || deviceId}
               listQueryKey="hybrid-devices"
@@ -217,6 +250,7 @@ export function HybridDetail() {
                   sent={commandMutation.isSuccess ? commandMutation.data.cmd : undefined}
                   error={commandMutation.isError}
                   onCommand={(cmd) => commandMutation.mutate(cmd)}
+                  readOnly={readOnly}
                 />
                 <HybridEnergyCard
                   energy={energyQuery.data}

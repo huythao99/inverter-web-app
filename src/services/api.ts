@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { getIdToken } from './firebase';
-import { getViewAccess, isViewedDeviceUrl } from './viewAccess';
+import { canChange, getViewAccess, isViewedDeviceUrl } from './viewAccess';
+import type { TechnicianMe, ServicedDevice, MyTechnician } from '../types';
 import type {
   Device,
   DeviceSettings,
@@ -47,14 +48,14 @@ const api = axios.create({
 api.interceptors.request.use(async (config) => {
   const view = getViewAccess();
   if (view && isViewedDeviceUrl(config.url, view)) {
-    if ((config.method || 'get').toLowerCase() !== 'get') {
+    if ((config.method || 'get').toLowerCase() !== 'get' && !canChange(view)) {
       throw new Error('Bạn chỉ có quyền xem thiết bị này');
     }
     if (view.token) {
       config.headers['X-View-Token'] = view.token;
       return config; // anonymous: no Firebase token
     }
-    if (view.owner) config.headers['X-View-Owner'] = view.owner;
+    if (view.owner) config.headers[view.technician ? 'X-Technician-Owner' : 'X-View-Owner'] = view.owner;
   }
   const token = await getIdToken();
   if (token) {
@@ -712,3 +713,12 @@ export const disableHass = async (): Promise<HassConfig> =>
   (await api.post('/hass/disable')).data;
 export const regenerateHass = async (): Promise<HassConfig> =>
   (await api.post('/hass/regenerate')).data;
+
+// ---- Kỹ thuật viên (technician role) ----------------------------------------
+export const getTechnicianMe = async (): Promise<TechnicianMe> => (await api.get('/technician/me')).data;
+export const getServicedDevices = async (): Promise<{
+  active: boolean;
+  level: 'view' | 'control';
+  items: ServicedDevice[];
+}> => (await api.get('/technician/devices')).data;
+export const getMyTechnicians = async (): Promise<MyTechnician[]> => (await api.get('/technician/of-my-devices')).data;

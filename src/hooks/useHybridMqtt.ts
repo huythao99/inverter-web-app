@@ -17,14 +17,18 @@ import { useOnlineTracker } from './useOnlineTracker';
  * hybrid/{uid}/{id}/data được ghi thẳng vào cache ['hybrid-latest', id].
  * $CFG / $NAK làm mới tab Cài đặt (đã áp dụng / bị từ chối).
  */
-export function useHybridMqtt(deviceId: string | undefined) {
+export function useHybridMqtt(
+  deviceId: string | undefined,
+  /** Owner uid in the topics (a customer's device opened as a technician). */
+  topicUid?: string
+) {
   const queryClient = useQueryClient();
   const { isOnline: isDeviceOnline, markSeen, trackConnection } = useOnlineTracker(deviceId);
   const subscribedRef = useRef<string[]>([]);
 
   const handleMessage = useCallback(
     (topic: string, message: Buffer) => {
-      const uid = auth.currentUser?.uid;
+      const uid = topicUid || auth.currentUser?.uid;
       if (!uid || !deviceId) return;
       if (topic === buildChargerStatusTopic(uid, deviceId, 'hybrid')) {
         markSeen();
@@ -56,11 +60,11 @@ export function useHybridMqtt(deviceId: string | undefined) {
       }
       markSeen();
     },
-    [deviceId, queryClient, markSeen]
+    [deviceId, topicUid, queryClient, markSeen]
   );
 
   useEffect(() => {
-    const uid = auth.currentUser?.uid;
+    const uid = topicUid || auth.currentUser?.uid;
     if (!deviceId || !uid) return;
     let mounted = true;
     const unsubscribeMessage = onMessage(handleMessage);
@@ -100,7 +104,7 @@ export function useHybridMqtt(deviceId: string | undefined) {
           .catch(() => {});
       }
     };
-  }, [deviceId, handleMessage, trackConnection]);
+  }, [deviceId, topicUid, handleMessage, trackConnection]);
 
   return { isDeviceOnline };
 }

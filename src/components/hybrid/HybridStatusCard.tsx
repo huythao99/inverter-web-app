@@ -26,6 +26,7 @@ export function HybridStatusCard({
   sent,
   error,
   onCommand,
+  readOnly = false,
 }: {
   latest?: HybridLatest;
   online: boolean;
@@ -34,6 +35,8 @@ export function HybridStatusCard({
   sent?: HybridCommand;
   error: boolean;
   onCommand: (cmd: HybridCommand) => void;
+  /** Technician with the "view" level: no command buttons. */
+  readOnly?: boolean;
 }) {
   const t = latest?.tlm ?? {};
   const flt = (t.FLT ?? '0').trim();
@@ -122,7 +125,7 @@ export function HybridStatusCard({
           {HWTEST_HINT}
         </p>
       )}
-      {!hwTest && (
+      {!hwTest && !readOnly && (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(hasFault || locked) &&
             btn('FAULT_RST', <RotateCcw className="w-4 h-4" />, 'col-span-2 bg-red-600 text-white hover:bg-red-700')}

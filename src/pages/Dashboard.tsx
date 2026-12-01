@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Cpu, RefreshCw, Plus, BatteryCharging, Eye, Shuffle } from 'lucide-react';
+import { Cpu, RefreshCw, Plus, BatteryCharging, Eye, Shuffle, Wrench, Phone } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { DeviceCard } from '../components/DeviceCard';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -12,14 +12,17 @@ import {
   getHybridDevices,
   getSharedWithMe,
   leaveSharedDevice,
+  getTechnicianMe,
+  getMyTechnicians,
   type SharedDevice,
 } from '../services/api';
 import { SharedDeviceCard } from '../components/SharedDeviceCard';
+import { TechnicianPanel } from '../components/TechnicianPanel';
 import { useAuth } from '../contexts/AuthContext';
 import { useDevicesOnline } from '../hooks/useDevicesOnline';
 import { useLegacyDevicesOnline } from '../hooks/useLegacyDevicesOnline';
 
-type TabType = 'inverter' | 'charger' | 'hybrid';
+type TabType = 'inverter' | 'charger' | 'hybrid' | 'tech';
 
 export function Dashboard() {
   const { user } = useAuth();
@@ -60,6 +63,20 @@ export function Dashboard() {
     enabled: !!user?.uid,
   });
 
+  // Technician role ("kỹ thuật viên"): its own tab with the customers' devices.
+  const techQuery = useQuery({
+    queryKey: ['technician-me'],
+    queryFn: getTechnicianMe,
+    enabled: !!user?.uid,
+  });
+  const techMe = techQuery.data?.technician ? techQuery.data : null;
+  // Customer: technicians servicing my devices (warranty contact).
+  const myTechQuery = useQuery({
+    queryKey: ['my-technicians', user?.uid],
+    queryFn: getMyTechnicians,
+    enabled: !!user?.uid,
+  });
+
   const chargers = chargerQuery.data ?? [];
   const hybrids = hybridQuery.data ?? [];
   const inverters = data?.devices ?? [];
@@ -69,6 +86,7 @@ export function Dashboard() {
     { id: 'inverter' as TabType, label: 'Hoà lưới', icon: Cpu, count: inverters.length },
     { id: 'hybrid' as TabType, label: 'Hybrid', icon: Shuffle, count: hybrids.length },
     { id: 'charger' as TabType, label: 'Bộ sạc', icon: BatteryCharging, count: chargers.length },
+    ...(techMe ? [{ id: 'tech' as TabType, label: 'Kỹ thuật', icon: Wrench, count: techMe.used ?? 0 }] : []),
   ];
 
   const activeList =
@@ -122,6 +140,23 @@ export function Dashboard() {
           </div>
         </div>
 
+        {(myTechQuery.data ?? []).map((t) => (
+          <div
+            key={`${t.email}-${t.phone}`}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-sm text-gray-700"
+          >
+            <Wrench className="h-4 w-4 text-blue-600" />
+            <span>
+              Kỹ thuật viên phụ trách: <b>{t.name || t.email}</b> ({t.devices.map((d) => d.deviceId).join(', ')})
+            </span>
+            {t.phone && (
+              <a href={`tel:${t.phone}`} className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+                <Phone className="h-3.5 w-3.5" /> Bảo hành {t.phone}
+              </a>
+            )}
+          </div>
+        ))}
+
         {/* Tabs */}
         <div className="border-b border-gray-200">
           <nav ref={tabSlider.containerRef} className="relative flex space-x-6 overflow-x-auto scrollbar-none">
@@ -156,7 +191,9 @@ export function Dashboard() {
         </div>
 
         {/* Content */}
-        {isLoadingAny ? (
+        {activeTab === 'tech' && techMe ? (
+          <TechnicianPanel me={techMe} />
+        ) : isLoadingAny ? (
           <div className="flex justify-center py-12">
             <LoadingSpinner size="lg" />
           </div>
@@ -251,7 +288,7 @@ export function Dashboard() {
         )}
 
         {/* Shared with me (read-only) */}
-        {!isLoadingAny && sharedForTab.length > 0 && (
+        {!isLoadingAny && activeTab !== 'tech' && sharedForTab.length > 0 && (
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 text-base sm:text-lg font-semibold text-gray-900">
               <Eye className="w-5 h-5 text-amber-600" />

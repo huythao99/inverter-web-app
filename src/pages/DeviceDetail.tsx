@@ -87,12 +87,17 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
   const ownerParam = searchParams.get('owner');
   const viewOwner = ownerParam && ownerParam !== user?.uid ? ownerParam : undefined;
   const isPublic = !!publicToken;
-  const readOnly = isPublic || !!viewOwner;
+  // ?tech=view|control: a customer's device opened through the technician role.
+  const techParam = searchParams.get('tech');
+  const techLevel = viewOwner && (techParam === 'view' || techParam === 'control') ? techParam : undefined;
+  // This account's own device: rename, share, delete.
+  const isOwner = !isPublic && !viewOwner;
+  const readOnly = isPublic || (!!viewOwner && techLevel !== 'control');
   const viewAccess: ViewAccess | null =
     deviceId && publicToken
       ? { kind: 'inverter', deviceId, token: publicToken }
       : deviceId && viewOwner
-        ? { kind: 'inverter', deviceId, owner: viewOwner }
+        ? { kind: 'inverter', deviceId, owner: viewOwner, technician: techLevel }
         : null;
   useViewAccess(viewAccess);
   const [showShare, setShowShare] = useState(false);
@@ -364,7 +369,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
             </Link>
           )}
           <div className="flex-1 min-w-0">
-            {isEditingName && !readOnly ? (
+            {isEditingName && isOwner ? (
               <div className="flex items-center space-x-2">
                 <input
                   type="text"
@@ -384,9 +389,9 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
             ) : (
               <h1
                 className={`text-lg font-bold text-gray-900 truncate ${
-                  readOnly ? '' : 'cursor-pointer hover:text-blue-600'
+                  isOwner ? 'cursor-pointer hover:text-blue-600' : ''
                 }`}
-                onClick={() => !readOnly && setIsEditingName(true)}
+                onClick={() => isOwner && setIsEditingName(true)}
               >
                 {device?.deviceName || device?.deviceId}
               </h1>
@@ -398,10 +403,16 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
                   <Eye className="w-3 h-3" /> Chỉ xem
                 </span>
               )}
+              {techLevel === 'control' && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-medium">
+                  <Eye className="w-3 h-3" /> Kỹ thuật viên
+                </span>
+              )}
             </div>
           </div>
           {!readOnly && (
           <>
+          {isOwner && (
           <button
             onClick={() => setShowShare(true)}
             className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-600 flex-shrink-0"
@@ -410,6 +421,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
           >
             <Share2 className="w-5 h-5" />
           </button>
+          )}
           {!legacy && (
           <button
             onClick={() => setShowRestartConfirm(true)}
@@ -419,6 +431,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
             <RotateCcw className="w-5 h-5" />
           </button>
           )}
+          {isOwner && (
           <button
             onClick={() => setShowDeleteConfirm(true)}
             className="p-2 hover:bg-red-100 rounded-lg transition-colors text-red-600 flex-shrink-0"
@@ -426,6 +439,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
           >
             <Trash2 className="w-5 h-5" />
           </button>
+          )}
           </>
           )}
         </div>
@@ -439,7 +453,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
           />
         )}
 
-        {readOnly && (
+        {(readOnly || techLevel) && (
           <div
             className={`rounded-lg px-4 py-2.5 text-sm border ${
               live.revoked
@@ -453,6 +467,10 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
               ? 'Link xem đã bị chủ thiết bị thu hồi hoặc đổi. Số liệu không còn cập nhật.'
               : isPublic
               ? 'Bạn đang xem thiết bị qua link chia sẻ. Chỉ được xem, không thể thay đổi cài đặt.'
+              : techLevel === 'control'
+              ? 'Bạn là kỹ thuật viên phụ trách thiết bị của khách. Mọi thay đổi đều ghi tên bạn trong Lịch sử.'
+              : techLevel
+              ? 'Bạn là kỹ thuật viên phụ trách thiết bị này, chế độ chỉ xem.'
               : 'Thiết bị được chia sẻ với bạn ở chế độ chỉ xem.'}
           </div>
         )}

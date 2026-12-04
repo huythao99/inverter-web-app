@@ -19,6 +19,7 @@ import {
   isRetrying,
   num,
   rfastOf,
+  scheduleLine,
 } from '../../services/hinvlf';
 import { CARD } from './styles';
 import { Row } from './ui';
@@ -77,6 +78,7 @@ export function HybridStatusCard({
   const rfastBursts = useRfastBursts(rfastOf(t));
   const nearLock = !locked && rfastBursts >= RFAST_WARN_COUNT;
   const gridOpen = !hwTest && gridOpenSuspect(t);
+  const sched = scheduleLine(latest?.hourly, latest?.sched, src);
   const stopped = t.ST === 'STOP';
   // Tắt bằng nút nguồn trên máy (5.4.29+): ST=OFF, MODE vẫn là chế độ đặt.
   const powerOff = isPowerOff(t);
@@ -129,6 +131,17 @@ export function HybridStatusCard({
         <Row label="Áp ra / áp lưới">
           {t.VOUT ?? '—'} V / {t.VGRID ?? '—'} V
         </Row>
+        {sched && (
+          <Row label="Lịch theo giờ">
+            <span
+              className={
+                sched.tone === 'ok' ? 'text-green-700' : sched.tone === 'err' ? 'text-red-600' : 'text-amber-600'
+              }
+            >
+              {sched.text}
+            </span>
+          </Row>
+        )}
         <Row label="Cài đặt từ">{src === 'ESP' ? 'Ứng dụng (APP)' : src === 'LOCAL' ? 'Trên máy (LOCAL)' : '—'}</Row>
         {(hasFault || Number(t.RTRY ?? 0) > 0) && <Row label="Tự chạy lại">{t.RTRY ?? 0}/5</Row>}
       </div>

@@ -140,6 +140,10 @@ export interface HybridLatest {
   status?: string;
   lastSeenAt?: string;
   updatedAt?: string;
+  /** $SCHED của ESP32 (lịch theo giờ): VER EN ST SLOT PMAX VEXP PEXP PK [ERR KEY]. */
+  sched?: Record<string, string>;
+  /** Lịch server giữ: bật / tắt, phiên bản, giờ các khung. */
+  hourly?: { en: boolean; ver: number; slots: { from: string; to: string }[] } | null;
 }
 
 export type HybridMode = 'OFF' | 'OFFGRID' | 'LOAD' | 'CHG' | 'EXPORT' | 'ACCOUPLE' | 'LOADACC';

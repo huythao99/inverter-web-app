@@ -149,6 +149,7 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
     onSuccess: (v, d) => {
       queryClient.setQueryData(['hybrid-schedule', deviceId], v);
       void queryClient.invalidateQueries({ queryKey: ['hybrid-setting', deviceId] });
+      void queryClient.invalidateQueries({ queryKey: ['hybrid-latest', deviceId] });
       setDraft(null);
       setServerErrors({});
       setMessage({

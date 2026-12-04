@@ -44,6 +44,8 @@ export function useHybridMqtt(
       // A new $CFG means the device re-reported its settings: an older NAK is over.
       else if (f.type === 'CFG') patch = { cfg: f.items, cfgAt: now, lastNak: null };
       else if (f.type === 'INFO') patch = { info: f.items };
+      // ESP32 hourly schedule status (§14): which slot runs now.
+      else if (f.type === 'SCHED') patch = { sched: f.items };
       else if (f.type === 'NAK') {
         patch = {
           lastNak: { of: f.words.join(' ') || '?', err: f.items.ERR ?? '?', key: f.items.KEY, raw, at: now },
@@ -57,6 +59,14 @@ export function useHybridMqtt(
       }));
       if (f.type === 'CFG' || f.type === 'NAK') {
         queryClient.invalidateQueries({ queryKey: ['hybrid-setting', deviceId] });
+      }
+      // Schedule changed elsewhere: the device reports a new version, reload slot times.
+      if (f.type === 'SCHED') {
+        const prev = queryClient.getQueryData<HybridLatest>(['hybrid-latest', deviceId]);
+        if (prev?.hourly && Number(f.items.VER) !== prev.hourly.ver) {
+          queryClient.invalidateQueries({ queryKey: ['hybrid-latest', deviceId] });
+        }
+        queryClient.invalidateQueries({ queryKey: ['hybrid-schedule', deviceId] });
       }
       markSeen();
     },

@@ -139,6 +139,46 @@ export const FLT_LABEL: Record<string, string> = {
   '14': 'Hở mạch lưới',
 };
 
+/**
+ * Dòng "Lịch theo giờ" ở thẻ Trạng thái máy (§14): khung đang chạy theo
+ * $SCHED của ESP32. null = lịch tắt (không hiện dòng).
+ */
+export function scheduleLine(
+  hourly: { en: boolean; ver: number; slots: { from: string; to: string }[] } | null | undefined,
+  sched: Record<string, string | undefined> | undefined,
+  src: string | null | undefined
+): { text: string; tone: 'ok' | 'warn' | 'err' } | null {
+  if (!hourly?.en) return null;
+  if (src === 'LOCAL') return { text: 'Tạm dừng (Cai dat tu = MAY)', tone: 'warn' };
+  if (!sched || Number(sched.VER) !== hourly.ver) return { text: 'Đang gửi lịch xuống thiết bị', tone: 'warn' };
+  const slot = Number.parseInt(sched.SLOT ?? '', 10);
+  const k = slot >= 0 ? hourly.slots[slot] : undefined;
+  const where = k ? `Khung ${slot + 1} (${k.from}–${k.to})` : slot >= 0 ? `Khung ${slot + 1}` : 'Ngoài khung';
+  const vexp = Number.parseFloat(sched.VEXP ?? '');
+  const values = `${sched.PMAX ?? '—'} W / ${
+    Number.isFinite(vexp) ? vexp.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '—'
+  } V`;
+  switch (sched.ST) {
+    case 'OK':
+      return { text: `${where} · ${values}`, tone: 'ok' };
+    case 'NOTIME':
+      return { text: 'Chờ đồng bộ giờ', tone: 'warn' };
+    case 'OFFLINE':
+      return { text: 'Tạm chờ (bộ điều khiển mất kết nối máy)', tone: 'warn' };
+    case 'BUSY':
+      return { text: `${where} · đang chờ áp lại (có người thao tác trên máy)`, tone: 'warn' };
+    case 'LOCAL':
+      return { text: 'Tạm dừng (Cai dat tu = MAY)', tone: 'warn' };
+    case 'ERR':
+      return {
+        text: `Máy không nhận ${k || slot >= 0 ? `khung ${slot + 1}` : 'mức ngoài khung'}, sửa ở tab Lịch`,
+        tone: 'err',
+      };
+    default:
+      return { text: 'Đang bật', tone: 'ok' };
+  }
+}
+
 /** Lỗi làm máy nhả relay lưới (5.4.33): tải ở cổng LOAD mất điện. */
 const LOAD_OFF_FLT = new Set(['1', '2', '3', '5', '6', '7', '14']);
 

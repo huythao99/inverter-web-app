@@ -98,7 +98,18 @@ export const IST_LABEL: Record<string, string> = {
   FAULT: 'Lỗi',
   LFMEAS: 'Đang đo điện cảm rò',
   HWTEST: 'Đang test phần cứng',
+  BYPASS: 'Nghỉ, tải dùng điện lưới',
 };
+
+/**
+ * STM32 >= 5.4.31: IST=BYPASS (ST=IDLE) = máy không phát nhưng giữ relay lưới
+ * đóng, tải ở cổng LOAD ăn thẳng điện lưới (từ 5.4.33 chỉ khi pin yếu). Không
+ * phải mất điện tải. Thoát bypass để chạy lại thì tải mất điện 1–3 s (bình thường).
+ */
+export const isBypass = (ist?: string | null) => (ist ?? '').trim() === 'BYPASS';
+export const BYPASS_TEXT = 'Máy đang nghỉ, tải đang dùng điện lưới trực tiếp';
+export const BYPASS_HINT =
+  'Pin yếu nên máy tạm nghỉ, tải ở cổng LOAD vẫn có điện lưới. Khi pin hồi máy tự chạy lại, lúc đó tải mất điện 1–3 giây là bình thường.';
 
 /**
  * STM32 >= 5.4.30: máy đang tự test phần cứng (bật từ phím trên máy, tự dừng
@@ -124,7 +135,56 @@ export const FLT_LABEL: Record<string, string> = {
   '11': 'Máy bị khóa từ xa',
   '12': 'Firmware sai loại điện áp',
   '13': 'Firmware sai loại sản phẩm hoặc sai loại mạch',
+  // 5.4.35: LCD hiện "F8 HO MACH LUOI" nhưng mã giao thức là 14 — hiện chữ, không hiện số.
+  '14': 'Hở mạch lưới',
 };
+
+/** Lỗi làm máy nhả relay lưới (5.4.33): tải ở cổng LOAD mất điện. */
+const LOAD_OFF_FLT = new Set(['1', '2', '3', '5', '6', '7', '14']);
+
+/**
+ * Các dòng giải thích dưới tên lỗi (PROTOCOL_HINVLF_V1.md 5.4.33 – 5.4.35):
+ * tải còn điện hay không, việc khách cần làm.
+ */
+export function faultNotes(flt: string, t: Record<string, string | undefined>): string[] {
+  const locked = t.LOCK === '1';
+  const bypass = isBypass(t.IST);
+  const out: string[] = [];
+  if (flt === '1' && locked) {
+    out.push(
+      'Máy quá dòng lặp lại nhiều lần nên đã khóa để bảo vệ. Rút bớt tải ở cổng LOAD rồi bấm "Xóa lỗi" (hoặc đặt chế độ Tắt rồi chạy lại); còn lặp thì gọi kỹ thuật.'
+    );
+  }
+  if (flt === '14') {
+    out.push('Kiểm tra cầu chì AC, tiếp điểm relay và các cọc bắt dây phía AC IN.');
+    out.push('An toàn: rút hết thiết bị ở cổng LOAD trước khi cho máy chạy lại.');
+  }
+  if (bypass) {
+    out.push(flt === '4' ? 'Tải đang ăn điện lưới, chờ pin hồi.' : 'Tải ở cổng LOAD vẫn có điện lưới.');
+  } else if (LOAD_OFF_FLT.has(flt)) {
+    out.push(
+      locked
+        ? 'Tải ở cổng LOAD đang mất điện cho đến khi có người xử lý.'
+        : 'Tải ở cổng LOAD mất điện cho đến khi máy chạy lại.'
+    );
+  }
+  return out;
+}
+
+/**
+ * Máy đời cũ (trước 5.4.35) không báo được hở mạch lưới: relay đã đóng
+ * (IST=GRID / BYPASS) mà áp ra lệch áp lưới > 15 % là dấu hiệu sớm.
+ */
+export function gridOpenSuspect(t: Record<string, string | undefined>): boolean {
+  const ist = (t.IST ?? '').trim();
+  if ((ist !== 'GRID' && ist !== 'BYPASS') || (t.FLT ?? '0').trim() === '14') return false;
+  const vout = Number.parseFloat(t.VOUT ?? '');
+  const vgrid = Number.parseFloat(t.VGRID ?? '');
+  if (!Number.isFinite(vout) || !Number.isFinite(vgrid) || vgrid < 100) return false;
+  return Math.abs(vout - vgrid) > vgrid * 0.15;
+}
+export const GRID_OPEN_TEXT =
+  'Áp ra lệch nhiều so với áp lưới: có thể hở mạch phía AC IN (cầu chì AC, tiếp điểm relay, cọc bắt dây). Rút thiết bị ở cổng LOAD và gọi kỹ thuật.';
 
 /** Lần thử chạy lại nhanh sau quá dòng F1 (STM32 5.4.21+, RFAST 1–3; vắng mặt = 0). */
 export const rfastOf = (t: Record<string, string | undefined>) => Number.parseInt(t.RFAST ?? '', 10) || 0;

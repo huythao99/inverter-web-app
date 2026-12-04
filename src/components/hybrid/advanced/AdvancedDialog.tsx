@@ -197,9 +197,15 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
     } else if (needConfirm.length) {
       const ok = await ask({
         title: 'Xác nhận thay đổi',
-        text: sysChange
-          ? 'Đặt sai các mục này có thể làm hỏng pin. Đổi hệ pin: máy đặt lại tỉ số biến áp N theo hệ mới và Lf = 1,0 mH.'
-          : 'Đặt sai các mục này có thể làm hỏng pin:',
+        text:
+          (sysChange
+            ? 'Đặt sai các mục này có thể làm hỏng pin. Đổi hệ pin: máy đặt lại tỉ số biến áp N theo hệ mới và Lf = 1,0 mH.'
+            : 'Đặt sai các mục này có thể làm hỏng pin:') +
+          (set.SYS === '60'
+            ? ' Hệ 60 V chỉ dùng cho pin LiFePO4 20S (áp sạc 68,9 V, quá áp 69,9 V).'
+            : set.SYS === '72'
+              ? ' Máy hiện chưa nhận hệ 72 V (sẽ báo ngoài dải).'
+              : ''),
         list: needConfirm.map((f) => `${f.label}: ${set[f.key]} ${f.unit}`),
         ok: 'Áp dụng',
       });
@@ -215,6 +221,18 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
         // Chỉ bỏ nháp của các ô vừa gửi, ô khác đang sửa giữ nguyên.
         setDraft((d) => Object.fromEntries(Object.entries(d).filter(([k]) => set[k] === undefined)));
         setApplied((x) => ({ ...x, ...Object.fromEntries(keys.filter((k) => k !== 'FACT').map((k) => [k, true])) }));
+        // 5.4.36/5.4.37: đổi hệ pin thì máy tự kẹp VCV / VOVP và trần PMAX / PCMAX —
+        // đọc lại $ADV và cài đặt, hiện đúng số máy trả về, không tự tính.
+        if (set.SYS) {
+          setTimeout(() => {
+            void readHybridAdvanced(deviceId).catch(() => {});
+            setTimeout(() => {
+              void queryClient.invalidateQueries({ queryKey: ['hybrid-advanced', deviceId] });
+              void queryClient.invalidateQueries({ queryKey: ['hybrid-setting', deviceId] });
+              void queryClient.invalidateQueries({ queryKey: ['hybrid-latest', deviceId] });
+            }, 2000);
+          }, 1500);
+        }
         // Hàng: "Đã áp dụng" tại nút là đủ, trừ đổi hệ pin (máy tự đổi N, Lf, ngưỡng pin).
         if (row && !set.SYS) return true;
         setMessage({

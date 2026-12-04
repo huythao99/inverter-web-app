@@ -1,12 +1,19 @@
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Lock, Play, Power, RefreshCw, RotateCcw, Square, Wrench } from 'lucide-react';
 import type { HybridCommand, HybridLatest } from '../../types';
 import {
+  BYPASS_HINT,
+  BYPASS_TEXT,
   CMD_LABEL,
   FLT_LABEL,
+  GRID_OPEN_TEXT,
   HWTEST_HINT,
   HWTEST_TEXT,
   MODE_LABEL,
   ST_LABEL,
+  faultNotes,
+  gridOpenSuspect,
+  isBypass,
   isHwTest,
   isPowerOff,
   isRetrying,
@@ -16,6 +23,25 @@ import {
 import { CARD } from './styles';
 import { Row } from './ui';
 import { NakNotice } from './NakNotice';
+
+/** RFAST bắt đầu ≥ 3 lần trong 5 phút: "sắp khóa" (STM32 5.4.34). */
+const RFAST_WINDOW_MS = 5 * 60 * 1000;
+const RFAST_WARN_COUNT = 3;
+
+/** Đếm số đợt quá dòng chạy lại nhanh (RFAST từ 0 lên ≥ 1) trong 5 phút gần nhất. */
+function useRfastBursts(rfast: number): number {
+  const prev = useRef(0);
+  const [times, setTimes] = useState<number[]>([]);
+  useEffect(() => {
+    if (rfast > 0 && prev.current === 0) {
+      const now = Date.now();
+      setTimes((xs) => [...xs.filter((x) => now - x < RFAST_WINDOW_MS), now]);
+    }
+    prev.current = rfast;
+  }, [rfast]);
+  const now = Date.now();
+  return times.filter((x) => now - x < RFAST_WINDOW_MS).length;
+}
 
 /** Trạng thái máy + lỗi + lệnh Xóa lỗi / Dừng / Chạy. */
 export function HybridStatusCard({
@@ -46,6 +72,11 @@ export function HybridStatusCard({
   const hwTest = isHwTest(t.IST);
   const hasFault = flt !== '' && flt !== '0' && !retrying && !hwTest;
   const locked = t.LOCK === '1';
+  // 5.4.31+: máy nghỉ nhưng tải vẫn ăn điện lưới qua relay (không phải mất điện).
+  const bypass = isBypass(t.IST) && !hwTest;
+  const rfastBursts = useRfastBursts(rfastOf(t));
+  const nearLock = !locked && rfastBursts >= RFAST_WARN_COUNT;
+  const gridOpen = !hwTest && gridOpenSuspect(t);
   const stopped = t.ST === 'STOP';
   // Tắt bằng nút nguồn trên máy (5.4.29+): ST=OFF, MODE vẫn là chế độ đặt.
   const powerOff = isPowerOff(t);
@@ -54,13 +85,15 @@ export function HybridStatusCard({
 
   const stCls = hwTest
     ? 'text-blue-700'
-    : retrying || powerOff
+    : bypass && !hasFault
       ? 'text-amber-600'
-      : t.ST === 'FLT'
-        ? 'text-red-600'
-        : t.ST === 'RUN'
-          ? 'text-green-600'
-          : 'text-gray-700';
+      : retrying || powerOff
+        ? 'text-amber-600'
+        : t.ST === 'FLT'
+          ? 'text-red-600'
+          : t.ST === 'RUN'
+            ? 'text-green-600'
+            : 'text-gray-700';
 
   const btn = (cmd: HybridCommand, icon: React.ReactNode, cls: string, disabled = false) => (
     <button
@@ -82,11 +115,13 @@ export function HybridStatusCard({
           <span className={stCls}>
             {hwTest
               ? HWTEST_TEXT
-              : retrying
-                ? `Đang thử lại (${rfastOf(t)}/3)`
-                : powerOff
-                  ? 'Đã tắt bằng nút trên máy'
-                  : (ST_LABEL[t.ST ?? ''] ?? t.ST ?? '—')}
+              : bypass && !hasFault
+                ? BYPASS_TEXT
+                : retrying
+                  ? `Đang thử lại (${rfastOf(t)}/3)`
+                  : powerOff
+                    ? 'Đã tắt bằng nút trên máy'
+                    : (ST_LABEL[t.ST ?? ''] ?? t.ST ?? '—')}
           </span>
         </Row>
         <Row label="Chế độ">{MODE_LABEL[t.MODE ?? ''] ?? t.MODE ?? '—'}</Row>
@@ -98,6 +133,22 @@ export function HybridStatusCard({
         {(hasFault || Number(t.RTRY ?? 0) > 0) && <Row label="Tự chạy lại">{t.RTRY ?? 0}/5</Row>}
       </div>
 
+      {bypass && !hasFault && <p className="mt-3 text-xs text-amber-700">{BYPASS_HINT}</p>}
+      {gridOpen && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <p>{GRID_OPEN_TEXT}</p>
+        </div>
+      )}
+      {nearLock && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <p>
+            Máy đang bị quá dòng lặp lại ({rfastBursts} lần trong 5 phút), sắp khóa. Rút bớt tải ở cổng LOAD (máy sấy,
+            đèn sấy…); còn lặp thì nhờ kỹ thuật tăng LF.
+          </p>
+        </div>
+      )}
       {retrying && (
         <p className="mt-3 text-xs text-amber-700">
           Quá dòng lúc đang chạy (thường do tải chỉnh lưu như máy sấy) — máy tự chạy lại sau 0,3 s, lần {rfastOf(t)}/3.
@@ -108,13 +159,18 @@ export function HybridStatusCard({
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
           <div>
             <p className="font-semibold">{FLT_LABEL[flt] ?? `Lỗi ${flt}`}</p>
-            {locked ? (
+            {locked && flt !== '1' ? (
               <p className="mt-0.5 flex items-center gap-1">
                 <Lock className="w-3.5 h-3.5" /> Máy đã khóa sau 5 lần tự chạy lại — bấm "Xóa lỗi" để chạy lại.
               </p>
-            ) : (
+            ) : !locked ? (
               <p className="mt-0.5">Máy sẽ tự chạy lại khi hết lỗi.</p>
-            )}
+            ) : null}
+            {faultNotes(flt, t).map((n) => (
+              <p key={n} className="mt-0.5">
+                {n}
+              </p>
+            ))}
           </div>
         </div>
       )}

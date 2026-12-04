@@ -24,7 +24,7 @@ export function advHint(f: AdvField, fw529: boolean): string | undefined {
     case 'N':
       return '1,01 – 39,99. Đổi hệ pin thì máy tự đặt lại theo hệ';
     case 'SYS':
-      return 'Đổi hệ pin sẽ nạp lại ngưỡng pin, giới hạn công suất, tỉ số biến áp (N) và Lf = 1,0 mH';
+      return 'Đổi hệ pin sẽ nạp lại ngưỡng pin, giới hạn công suất, tỉ số biến áp (N) và Lf = 1,0 mH. 60 V chỉ cho LiFePO4 20S';
     default:
       return f.hint;
   }

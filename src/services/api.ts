@@ -20,6 +20,8 @@ import type {
   HybridFirmwareOverview,
   HybridLatest,
   HybridSetting,
+  HybridScheduleView,
+  HybridHourlySchedule,
   ChargerDevice,
   ChargerLatest,
   ChargerSetting,
@@ -506,6 +508,21 @@ export const getHybridLatest = async (deviceId: string): Promise<HybridLatest> =
 
 export const getHybridSetting = async (deviceId: string): Promise<HybridSetting> => {
   const response = await api.get(`/hybrids/${deviceId}/settings`);
+  return response.data;
+};
+
+// Lịch theo giờ PMAX / VEXP (ESP32 chạy, §14).
+export const getHybridSchedule = async (deviceId: string): Promise<HybridScheduleView> => {
+  const response = await api.get(`/hybrids/${deviceId}/schedule`);
+  return response.data;
+};
+
+// 400 { errors: [{ key: "slots.0.PMAX", message }] }, 409 { code: "ESP_FW" }.
+export const saveHybridSchedule = async (
+  deviceId: string,
+  data: Pick<HybridHourlySchedule, 'en' | 'def' | 'slots'>
+): Promise<HybridScheduleView> => {
+  const response = await api.put(`/hybrids/${deviceId}/schedule`, data);
   return response.data;
 };
 

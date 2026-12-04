@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BarChart3, Download, Eye, History, Save, Settings } from 'lucide-react';
+import { ArrowLeft, BarChart3, CalendarClock, Download, Eye, History, Save, Settings } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ActivityLog } from '../components/ActivityLog';
@@ -10,6 +10,7 @@ import { HybridFirmwareTab } from '../components/hybrid/HybridFirmwareTab';
 import { HybridStatusCard } from '../components/hybrid/HybridStatusCard';
 import { HybridEnergyCard } from '../components/hybrid/HybridEnergyCard';
 import { HybridSettings } from '../components/hybrid/settings/HybridSettings';
+import { HybridScheduleTab } from '../components/hybrid/schedule/HybridScheduleTab';
 import { DeleteDeviceButton } from '../components/DeleteDeviceButton';
 import { useHybridMqtt } from '../hooks/useHybridMqtt';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,7 +30,7 @@ import { ChargerStatusIndicator } from './ChargerDetail';
 
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
-type TabType = 'overview' | 'settings' | 'update' | 'history';
+type TabType = 'overview' | 'settings' | 'schedule' | 'update' | 'history';
 
 /**
  * Hybrid (inverter biến áp sắt, STM32 HINVLF v1): luồng năng lượng, trạng
@@ -143,6 +144,7 @@ export function HybridDetail() {
       ? []
       : [
           { id: 'settings' as TabType, label: 'Cài đặt', icon: Settings },
+          { id: 'schedule' as TabType, label: 'Lịch', icon: CalendarClock },
           { id: 'update' as TabType, label: 'Cập nhật', icon: Download },
         ]),
     { id: 'history' as TabType, label: 'Lịch sử', icon: History },
@@ -291,6 +293,10 @@ export function HybridDetail() {
               />
             )}
           </div>
+        )}
+
+        {activeTab === 'schedule' && deviceId && (
+          <HybridScheduleTab deviceId={deviceId} onOpenUpdate={() => setActiveTab('update')} />
         )}
 
         {activeTab === 'update' && deviceId && (

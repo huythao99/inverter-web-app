@@ -20,6 +20,7 @@ import {
   modeEffect,
   modeFields,
   modeUsesKey,
+  powerCap,
   pullAlong,
   rangeHint,
   validate,
@@ -55,8 +56,21 @@ export function HybridSettings({
   const queryClient = useQueryClient();
   // $CFG mới nhất: live MQTT trước, rồi API.
   const cfg = latest?.cfg ?? setting.cfg ?? null;
+  // STM32 5.4.37: trần PMAX / PCMAX theo hệ pin ($ADV SYS, BE gửi kèm).
+  const cap = setting.powerCap ?? powerCap(setting.sys);
+  // Lịch theo giờ (§14) đang bật: PMAX / VEXP do lịch đặt — chỉ xem, lấy số máy đang chạy.
+  const scheduled = !!setting.hourly?.en;
   // Giá trị đang hiệu lực = $CFG của máy, đè bởi cấu hình server đã lưu.
-  const effective = useMemo<HybridConfig>(() => ({ ...configFromCfg(cfg), ...setting.config }), [cfg, setting.config]);
+  const effective = useMemo<HybridConfig>(() => {
+    const fromCfg = configFromCfg(cfg);
+    const e: HybridConfig = { ...fromCfg, ...setting.config };
+    if (scheduled) {
+      e.PMAX = fromCfg.PMAX;
+      e.VEXP = fromCfg.VEXP;
+    }
+    return e;
+  }, [cfg, setting.config, scheduled]);
+  const byScheduleKey = (k: string) => scheduled && (k === 'PMAX' || k === 'VEXP');
   // STM32 >= 5.4.30: máy đang tự test phần cứng (IST=HWTEST): chỉ xem.
   const hwTest = !!setting.hwTest || (online && isHwTest(latest?.tlm?.IST));
 
@@ -123,7 +137,7 @@ export function HybridSettings({
   const parsed = build(typing !== null);
 
   const errors: Partial<Record<HybridNumberKey, string>> = {
-    ...validate(parsed, cfg, setting.fw),
+    ...validate(parsed, cfg, setting.fw, cap),
   };
   for (const [k, m] of Object.entries(serverErrors)) if (m) errors[k as HybridNumberKey] = m;
   if (typing) delete errors[typing]; // báo khi rời ô
@@ -133,6 +147,7 @@ export function HybridSettings({
     if (c.MODE && c.MODE !== effective.MODE) out.MODE = c.MODE;
     for (const f of FIELDS) {
       const v = c[f.key];
+      if (byScheduleKey(f.key)) continue;
       if (v !== undefined && Number.isFinite(v) && v !== effective[f.key]) out[f.key] = v;
     }
     return out;
@@ -183,7 +198,7 @@ export function HybridSettings({
     const c = rowConfig(key);
     const ch = changesOf(c);
     if (Object.keys(ch).length === 0) return;
-    const errs = validate(c, cfg, setting.fw);
+    const errs = validate(c, cfg, setting.fw, cap);
     if (Object.keys(errs).length > 0) {
       setServerErrors((x) => ({ ...x, ...errs }));
       return;
@@ -294,7 +309,7 @@ export function HybridSettings({
     setTyping(null);
     const final = build(false);
     const c = changesOf(final);
-    if (Object.keys(c).length === 0 || Object.keys(validate(final, cfg, setting.fw)).length > 0) return;
+    if (Object.keys(c).length === 0 || Object.keys(validate(final, cfg, setting.fw, cap)).length > 0) return;
     if (c.MODE) {
       const ok = await ask({
         title: `Chuyển sang ${MODE_LABEL[c.MODE]}?`,
@@ -324,20 +339,34 @@ export function HybridSettings({
       setFocused(null);
     },
   });
-  const powerField = (k: HybridNumberKey) => (
-    <div key={k} onFocus={() => setFocused(k)}>
-      <PowerField
-        {...inputProps(k)}
-        hint={rangeHint(k, parsed, cfg, edited, setting.fw)}
-        pending={pendingKeys.has(k)}
-        pulled={isPulled(k)}
-        canUndo={canUndo(k)}
-        onUndo={() => undo(k)}
-        action={applyBtn(k)}
-        nak={nakOf(k)}
-      />
+  const bySchedule = (k: HybridNumberKey) => (
+    <div key={k} className="flex items-center justify-between gap-3">
+      {k === 'PMAX' && <span className="text-sm text-gray-700">{FIELD[k].label}</span>}
+      <span className="text-sm text-gray-500 text-right">
+        <span className="font-semibold tabular-nums text-gray-700">
+          {k === 'PMAX' ? fmtWatt(effective.PMAX) : fmtVolt(effective.VEXP)}
+        </span>
+        <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">Theo lịch</span>
+      </span>
     </div>
   );
+  const powerField = (k: HybridNumberKey) =>
+    byScheduleKey(k) ? (
+      bySchedule(k)
+    ) : (
+      <div key={k} onFocus={() => setFocused(k)}>
+        <PowerField
+          {...inputProps(k)}
+          hint={rangeHint(k, parsed, cfg, edited, setting.fw, cap)}
+          pending={pendingKeys.has(k)}
+          pulled={isPulled(k)}
+          canUndo={canUndo(k)}
+          onUndo={() => undo(k)}
+          action={applyBtn(k)}
+          nak={nakOf(k)}
+        />
+      </div>
+    );
 
   const touched = (keys: HybridNumberKey[]) =>
     keys.some((k) => edited.has(k) || errors[k] || pendingKeys.has(k) || parsed[k] !== effective[k]);
@@ -349,6 +378,7 @@ export function HybridSettings({
   const nak = setting.lastNak && !setting.lastNak.of.startsWith('CMD') && !setting.lastNak.key ? setting.lastNak : null;
   const notices = [
     ...(local ? ['Máy đang chỉnh tại chỗ: trên máy chọn "Cai dat tu = APP" để áp dụng cài đặt từ web.'] : []),
+    ...(scheduled ? ['Lịch theo giờ đang bật: Công suất tối đa và Mức giữ áp pin do lịch đặt (sửa ở tab Lịch).'] : []),
     ...(nak
       ? [
           `Máy từ chối${nak.key ? ` ${FIELD[nak.key as HybridNumberKey]?.label ?? nak.key}` : ''}: ${NAK_LABEL[nak.err] ?? nak.err}`,
@@ -419,13 +449,17 @@ export function HybridSettings({
             errors={errors}
             pending={pendingKeys}
             focusKey={focused}
-            hint={(k) => rangeHint(k, parsed, cfg, edited, setting.fw)}
-            input={(k) => (
-              <div onFocus={() => setFocused(k)} className="flex flex-col items-end gap-1.5">
-                <NumInput {...inputProps(k)} compact />
-                {applyBtn(k)}
-              </div>
-            )}
+            hint={(k) => rangeHint(k, parsed, cfg, edited, setting.fw, cap)}
+            input={(k) =>
+              byScheduleKey(k) ? (
+                bySchedule(k)
+              ) : (
+                <div onFocus={() => setFocused(k)} className="flex flex-col items-end gap-1.5">
+                  <NumInput {...inputProps(k)} compact />
+                  {applyBtn(k)}
+                </div>
+              )
+            }
             onUndo={undo}
             nakOf={nakOf}
           />

@@ -167,6 +167,45 @@ export interface HybridSetting {
   ist?: string | null;
   /** BE: đang test phần cứng và $TLM còn mới. */
   hwTest?: boolean;
+  /** $ADV SYS (hệ pin, V); null = chưa đọc được. */
+  sys?: number | null;
+  /** STM32 5.4.37: trần PMAX / PCMAX = 6000 × min(SYS/48, 1). */
+  powerCap?: number;
+  /** Lịch theo giờ (§14): đang bật thì PMAX / VEXP "Theo lịch", khóa. */
+  hourly?: { en: boolean; ver: number } | null;
+}
+
+/** Một khung giờ của lịch PMAX / VEXP ("HH:MM", giờ Việt Nam; đến < từ = qua nửa đêm). */
+export interface HybridHourlySlot {
+  from: string;
+  to: string;
+  PMAX: number;
+  VEXP: number;
+}
+
+export interface HybridHourlySchedule {
+  ver: number;
+  en: boolean;
+  def: { PMAX: number; VEXP: number };
+  slots: HybridHourlySlot[];
+  updatedAt?: string;
+}
+
+/** GET /api/user/hybrids/:id/schedule */
+export interface HybridScheduleView {
+  schedule: HybridHourlySchedule | null;
+  /** $SCHED của ESP32: VER EN ST SLOT PMAX VEXP PEXP PK [ERR KEY]. */
+  status: Record<string, string> | null;
+  statusAt: string | null;
+  synced: boolean;
+  slotNow: number;
+  limits: { cap: number; vcut?: number; vcv?: number; sys: number | null };
+  cfg: { PMAX?: string; VEXP?: string; PEXP?: string } | null;
+  src: string | null;
+  online: boolean;
+  espFw: string | null;
+  supported: boolean;
+  minEspFw: string;
 }
 
 export interface HybridEnergyDay {

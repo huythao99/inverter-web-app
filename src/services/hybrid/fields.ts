@@ -27,10 +27,10 @@ export const FIELDS: FieldDef[] = [
   },
   {
     key: 'VEXP',
-    label: 'Áp dừng xả',
+    label: 'Mức giữ áp pin (hòa lưới)',
     unit: 'V',
     step: 0.1,
-    hint: 'Khi hòa lưới: pin về gần mức này thì giảm dần xả, giữ pin ở mức này',
+    hint: 'Khi hòa lưới máy giữ pin quanh mức này: pin cao hơn thì xả, thấp hơn thì sạc từ lưới (tối đa 500 W, không quá Công suất sạc tối đa). Muốn tắt sạc từ lưới thì đặt bằng Pin ngắt xả.',
     modes: ['LOAD', 'EXPORT', 'LOADACC'],
   },
   {
@@ -46,7 +46,7 @@ export const FIELDS: FieldDef[] = [
     label: 'Công suất sạc pin',
     unit: 'W',
     step: 10,
-    hint: 'Sạc từ lưới; mức sạc tối đa từ điện dư',
+    hint: 'Sạc từ lưới; mức sạc tối đa từ điện dư (sạc dư nên đặt ≥ 100 W để máy kiểm được chiều CT)',
     modes: ['CHG', 'ACCOUPLE', 'LOADACC'],
   },
   {
@@ -70,14 +70,14 @@ export const FIELDS: FieldDef[] = [
     label: 'Công suất tối đa',
     unit: 'W',
     step: 100,
-    hint: '500 – 6000 W',
+    hint: '500 – 6000 W (pin 12/24/36 V: 1500/3000/4500 W)',
   },
   {
     key: 'PCMAX',
     label: 'Công suất sạc tối đa',
     unit: 'W',
     step: 100,
-    hint: '100 – 6000 W',
+    hint: '100 – 6000 W (pin 12/24/36 V: 1500/3000/4500 W)',
   },
 ];
 
@@ -128,12 +128,23 @@ const minOf = (xs: (number | undefined)[]) => {
 };
 
 /**
- * Mốc dưới của Áp dừng xả: Pin ngắt xả từ STM32 5.4.19 (nâng Pin chạy lại
- * không còn kéo Áp dừng xả), Pin chạy lại với máy cũ. Chưa biết firmware:
+ * Mốc dưới của Mức giữ áp pin (VEXP): Pin ngắt xả từ STM32 5.4.19 (nâng Pin chạy lại
+ * không còn kéo VEXP), Pin chạy lại với máy cũ. Chưa biết firmware:
  * theo máy mới (máy cũ trả NAK RANGE, trang hiện lỗi).
  */
 export function vexpFloorKey(fw?: string | null): 'VCUT' | 'VRES' {
   return !fw || versionAtLeast(fw, '5.4.19') ? 'VCUT' : 'VRES';
+}
+
+/**
+ * STM32 5.4.37: trần PMAX / PCMAX = 6000 × min(SYS/48, 1) (12 V → 1500,
+ * 24 V → 3000, 36 V → 4500, 48/60 V → 6000). Chưa biết SYS: 6000 (máy trả NAK
+ * RANGE nếu vượt trần thật).
+ */
+export function powerCap(sys?: number | string | null): number {
+  const n = typeof sys === 'number' ? sys : Number.parseFloat(sys ?? '');
+  if (!Number.isFinite(n) || n <= 0) return 6000;
+  return Math.round(6000 * Math.min(n / 48, 1));
 }
 
 /** Dải hợp lệ của từng ô theo giá trị đang nhập (ràng buộc chéo). */
@@ -141,21 +152,22 @@ export function fieldRange(
   key: HybridNumberKey,
   c: HybridConfig,
   cfg?: HinvlfFrame | null,
-  fw?: string | null
+  fw?: string | null,
+  cap = 6000
 ): [number, number | undefined] {
   const vcv = num(cfg?.VCV);
   const vbmax = num(cfg?.VBMAX);
   switch (key) {
     case 'PMAX':
-      return [500, 6000];
+      return [500, cap];
     case 'PCMAX':
-      return [100, 6000];
+      return [100, cap];
     case 'PIMP':
       return [-500, 500];
     case 'PCHG':
-      return [0, c.PCMAX ?? 6000];
+      return [0, c.PCMAX ?? cap];
     case 'PEXP':
-      return [0, c.PMAX ?? 6000];
+      return [0, c.PMAX ?? cap];
     case 'VCUT':
       return [5, minOf([vbmax, c.VRES !== undefined ? r1(c.VRES - 0.5) : undefined])];
     case 'VRES':
@@ -171,7 +183,8 @@ export function fieldRange(
 export function validate(
   c: HybridConfig,
   cfg?: HinvlfFrame | null,
-  fw?: string | null
+  fw?: string | null,
+  cap = 6000
 ): Partial<Record<HybridNumberKey, string>> {
   const errors: Partial<Record<HybridNumberKey, string>> = {};
   for (const f of FIELDS) {
@@ -181,7 +194,7 @@ export function validate(
       errors[f.key] = 'Nhập một số';
       continue;
     }
-    const [lo, hi] = fieldRange(f.key, c, cfg, fw);
+    const [lo, hi] = fieldRange(f.key, c, cfg, fw, cap);
     if (v < lo || (hi !== undefined && v > hi)) {
       errors[f.key] = `Trong khoảng ${fmtNumber(lo)} – ${hi === undefined ? '…' : fmtNumber(hi)} ${f.unit}`;
     }
@@ -191,7 +204,7 @@ export function validate(
 
 /**
  * Thang điện áp pin: các cặp (thấp, cao, khoảng cách tối thiểu). Pin ngắt xả
- * < Pin chạy lại (≥ 0,5 V). Áp dừng xả ≥ Pin ngắt xả (STM32 từ 5.4.19) hoặc
+ * < Pin chạy lại (≥ 0,5 V). Mức giữ áp pin ≥ Pin ngắt xả (STM32 từ 5.4.19) hoặc
  * ≥ Pin chạy lại (máy cũ). Tất cả ≤ Áp sạc (chỉ đọc).
  */
 export function ladderPairs(fw?: string | null): [HybridNumberKey, HybridNumberKey, number][] {
@@ -234,7 +247,8 @@ export function rangeHint(
   c: HybridConfig,
   cfg: HinvlfFrame | null | undefined,
   edited: Set<string>,
-  fw?: string | null
+  fw?: string | null,
+  cap = 6000
 ): string {
   const floorVcut = vexpFloorKey(fw) === 'VCUT';
   const n = (x?: number | string | null) => {
@@ -249,9 +263,9 @@ export function rangeHint(
     case 'PIMP':
       return '-500 – 500 W · âm = đẩy ra lưới';
     case 'PMAX':
-      return '500 – 6000 W';
+      return `500 – ${fmtNumber(cap)} W${cap < 6000 ? ' (theo hệ pin)' : ''}`;
     case 'PCMAX':
-      return '100 – 6000 W';
+      return `100 – ${fmtNumber(cap)} W${cap < 6000 ? ' (theo hệ pin)' : ''}`;
     case 'VEXP': {
       const fk = floorVcut ? 'VCUT' : 'VRES';
       const fl = floorVcut ? 'Pin ngắt xả' : 'Pin chạy lại';
@@ -261,11 +275,11 @@ export function rangeHint(
     }
     case 'VRES':
       return `Tối đa ${n(fieldRange('VRES', c, cfg, fw)[1])} V (dưới Áp sạc 0,5 V). ${
-        floorVcut ? 'Pin ngắt xả' : 'Áp dừng xả và Pin ngắt xả'
+        floorVcut ? 'Pin ngắt xả' : 'Mức giữ áp pin và Pin ngắt xả'
       } tự chỉnh theo`;
     case 'VCUT':
       return `Thấp hơn Pin chạy lại ít nhất 0,5 V. Đặt cao hơn thì Pin chạy lại${
-        floorVcut ? ' và Áp dừng xả' : ''
+        floorVcut ? ' và Mức giữ áp pin' : ''
       } tự nâng theo`;
   }
 }
@@ -273,7 +287,7 @@ export function rangeHint(
 /**
  * Câu "máy sẽ làm gì" khi chuyển sang mode (hộp xác nhận). Theo
  * PROTOCOL_HINVLF_V1.md; chưa được bên STM32 xác nhận: OFF (tải có mất điện
- * không), Áp dừng xả ở chế độ bám tải.
+ * không), Mức giữ áp pin ở chế độ bám tải.
  */
 export function modeEffect(mode: HybridMode, c: HybridConfig): string {
   switch (mode) {

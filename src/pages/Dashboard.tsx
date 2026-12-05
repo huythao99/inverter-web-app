@@ -85,8 +85,9 @@ export function Dashboard() {
   const tabs = [
     { id: 'inverter' as TabType, label: 'Hoà lưới', icon: Cpu, count: inverters.length },
     { id: 'hybrid' as TabType, label: 'Hybrid', icon: Shuffle, count: hybrids.length },
-    { id: 'charger' as TabType, label: 'Bộ sạc', icon: BatteryCharging, count: chargers.length },
+    // Technician tab before "Bộ sạc" so it stays visible on a phone.
     ...(techMe ? [{ id: 'tech' as TabType, label: 'Kỹ thuật', icon: Wrench, count: techMe.used ?? 0 }] : []),
+    { id: 'charger' as TabType, label: 'Bộ sạc', icon: BatteryCharging, count: chargers.length },
   ];
 
   const activeList =

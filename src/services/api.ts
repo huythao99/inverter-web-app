@@ -171,6 +171,17 @@ export const updateDeviceSchedule = async (
   return response.data;
 };
 
+// Bật / tắt lập lịch (các khung giờ vẫn được giữ).
+export const setDeviceScheduleEnabled = async (
+  deviceId: string,
+  enabled: boolean
+): Promise<DeviceSchedule> => {
+  const response = await api.patch(`/devices/${deviceId}/schedule/enabled`, {
+    enabled,
+  });
+  return response.data;
+};
+
 // Device Data
 export const getDeviceData = async (
   deviceId: string,

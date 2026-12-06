@@ -22,6 +22,8 @@ export interface DeviceSchedule {
   userId: string;
   deviceId: string;
   schedule: string;
+  /** Lập lịch bật / tắt (tắt: máy chạy theo Cài đặt, các khung vẫn giữ). Vắng = bật. */
+  enabled?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

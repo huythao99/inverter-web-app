@@ -62,6 +62,7 @@ import {
   calculateDailyTotals,
   updateDeviceSettings,
   updateDeviceSchedule,
+  setDeviceScheduleEnabled,
   updateDevice,
   deleteDevice,
   restartDevice,
@@ -233,6 +234,18 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['device-schedule', deviceId] });
+    },
+  });
+
+  // Bật / tắt lập lịch (chỉ thiết bị dùng API, không có ở bản legacy Firebase).
+  const scheduleEnabledMutation = useMutation({
+    mutationFn: (enabled: boolean) => setDeviceScheduleEnabled(deviceId!, enabled),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['device-schedule', deviceId], (prev: object | undefined) => ({
+        ...(prev ?? {}),
+        enabled: data.enabled,
+      }));
+      queryClient.invalidateQueries({ queryKey: ['device-activity', 'inverter', deviceId] });
     },
   });
 
@@ -633,6 +646,10 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
               error={scheduleQuery.error}
               onRetry={() => scheduleQuery.refetch()}
               gridTieOff={gridTieOff}
+              enabled={!(scheduleQuery.data && 'enabled' in scheduleQuery.data && scheduleQuery.data.enabled === false)}
+              onToggleEnabled={legacy ? undefined : (on) => scheduleEnabledMutation.mutate(on)}
+              toggling={scheduleEnabledMutation.isPending}
+              toggleError={scheduleEnabledMutation.isError}
             />
           )}
           </fieldset>
@@ -1359,6 +1376,10 @@ function ScheduleTab({
   error,
   onRetry,
   gridTieOff,
+  enabled = true,
+  onToggleEnabled,
+  toggling = false,
+  toggleError = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -1368,6 +1389,12 @@ function ScheduleTab({
   error: Error | null;
   onRetry: () => void;
   gridTieOff: boolean;
+  /** Lập lịch đang bật (tắt: máy chạy theo Cài đặt). */
+  enabled?: boolean;
+  /** Không có = không bật / tắt được (thiết bị legacy). */
+  onToggleEnabled?: (on: boolean) => void;
+  toggling?: boolean;
+  toggleError?: boolean;
 }) {
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -1446,6 +1473,39 @@ function ScheduleTab({
 
   return (
     <div className="space-y-4">
+      {/* Bật / tắt lập lịch */}
+      {onToggleEnabled && (
+        <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-base font-semibold text-gray-900">Chạy theo lịch xả</p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {enabled
+                  ? 'Máy dùng điện áp ngắt / công suất của khung giờ đang tới.'
+                  : 'Lịch đang tắt: máy chạy theo Cài đặt. Các khung giờ vẫn được giữ.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={enabled}
+              disabled={toggling}
+              onClick={() => onToggleEnabled(!enabled)}
+              className={`relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
+                enabled ? 'bg-blue-600' : 'bg-gray-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  enabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+          {toggleError && <p className="mt-2 text-xs text-red-600">Không đổi được, thử lại.</p>}
+        </div>
+      )}
+
       {/* Grid-tie off notice */}
       {gridTieOff && (
         <div className="flex items-start space-x-3 bg-amber-50 border border-amber-200 rounded-xl p-4">

@@ -214,6 +214,23 @@ export interface HybridScheduleView {
   minEspFw: string;
 }
 
+/** One column of the hybrid energy chart (Wh): a day "YYYY-MM-DD" or a month "YYYY-MM". */
+export interface HybridEnergyBar {
+  key: string;
+  edis: number;
+  echg: number;
+  eimp: number;
+  eexp: number;
+}
+
+/** GET /api/user/hybrids/:id/energy/chart */
+export interface HybridEnergyChartData {
+  year: number;
+  month: number | null;
+  bars: HybridEnergyBar[];
+  total: { edis: number; echg: number; eimp: number; eexp: number };
+}
+
 export interface HybridEnergyDay {
   day: string;
   edis: number; // Wh xả pin

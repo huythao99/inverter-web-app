@@ -22,6 +22,7 @@ import type {
   HybridSetting,
   HybridScheduleView,
   HybridHourlySchedule,
+  HybridEnergyChartData,
   ChargerDevice,
   ChargerLatest,
   ChargerSetting,
@@ -519,6 +520,18 @@ export const getHybridLatest = async (deviceId: string): Promise<HybridLatest> =
 
 export const getHybridSetting = async (deviceId: string): Promise<HybridSetting> => {
   const response = await api.get(`/hybrids/${deviceId}/settings`);
+  return response.data;
+};
+
+// Biểu đồ điện năng hybrid (Wh): có month = từng ngày trong tháng, không = từng tháng trong năm.
+export const getHybridEnergyChart = async (
+  deviceId: string,
+  year: number,
+  month?: number
+): Promise<HybridEnergyChartData> => {
+  const response = await api.get(`/hybrids/${deviceId}/energy/chart`, {
+    params: month ? { year, month } : { year },
+  });
   return response.data;
 };
 

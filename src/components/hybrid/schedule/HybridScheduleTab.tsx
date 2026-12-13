@@ -7,6 +7,7 @@ import type { HybridHourlySchedule, HybridHourlySlot, HybridScheduleView } from 
 import { LoadingSpinner } from '../../LoadingSpinner';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT } from '../styles';
 import { useConfirm } from '../useConfirm';
+import { vexpBelowText } from '../../../services/hinvlf';
 
 const MAX_SLOTS = 6;
 
@@ -226,7 +227,7 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
     if (higher.length) {
       const ok = await ask({
         title: 'Khung giờ giữ pin cao hơn mức thường',
-        text: 'Pin dưới mức này máy sẽ lấy điện lưới sạc bù (tối đa 500 W, không quá Công suất sạc tối đa):',
+        text: `${vexpBelowText(view.cfg?.MODE)}:`,
         list: higher.map((k) => `${k.from} – ${k.to}: ${fmtV(k.VEXP)} V`),
         ok: 'Lưu lịch',
       });
@@ -409,9 +410,7 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
               )}
               {valueInputs(k, `slots.${i}`, (x) => setSlot(i, x))}
               {k.VEXP > draft.def.VEXP && (
-                <p className="text-xs text-amber-700">
-                  Cao hơn mức ngoài khung: pin dưới mức này máy sẽ lấy điện lưới sạc bù.
-                </p>
+                <p className="text-xs text-amber-700">Cao hơn mức ngoài khung. {vexpBelowText(view.cfg?.MODE)}.</p>
               )}
             </div>
           ))}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Lock, Play, Power, RefreshCw, RotateCcw, Square, Wrench } from 'lucide-react';
 import type { HybridCommand, HybridLatest } from '../../types';
 import {
-  BYPASS_HINT,
+  bypassHint,
   BYPASS_TEXT,
   CMD_LABEL,
   FLT_LABEL,
@@ -146,7 +146,7 @@ export function HybridStatusCard({
         {(hasFault || Number(t.RTRY ?? 0) > 0) && <Row label="Tự chạy lại">{t.RTRY ?? 0}/5</Row>}
       </div>
 
-      {bypass && !hasFault && <p className="mt-3 text-xs text-amber-700">{BYPASS_HINT}</p>}
+      {bypass && !hasFault && <p className="mt-3 text-xs text-amber-700">{bypassHint(t, latest?.cfg)}</p>}
       {gridOpen && (
         <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />

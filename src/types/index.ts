@@ -206,7 +206,7 @@ export interface HybridScheduleView {
   synced: boolean;
   slotNow: number;
   limits: { cap: number; vcut?: number; vcv?: number; sys: number | null };
-  cfg: { PMAX?: string; VEXP?: string; PEXP?: string } | null;
+  cfg: { PMAX?: string; VEXP?: string; PEXP?: string; MODE?: string } | null;
   src: string | null;
   online: boolean;
   espFw: string | null;
@@ -278,6 +278,10 @@ export interface HybridAdvanced {
   st?: string | null;
   /** STM32 $INFO FW. */
   fw?: string | null;
+  /** STM32 $INFO HW. */
+  hw?: string | null;
+  /** Battery divider 2 x 1M (HW ...-1M, 5.4.40-1m): 60 V unclamped, 72 V accepted. */
+  divider1m?: boolean;
   /** Last refusal of any command, e.g. of "CMD" ERR=MODE after $CMD,LFMEAS. */
   lastNak?: HybridNak | null;
 }

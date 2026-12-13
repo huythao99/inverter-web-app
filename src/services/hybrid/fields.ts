@@ -30,8 +30,9 @@ export const FIELDS: FieldDef[] = [
     label: 'Mức giữ áp pin (hòa lưới)',
     unit: 'V',
     step: 0.1,
-    hint: 'Khi hòa lưới máy giữ pin quanh mức này: pin cao hơn thì xả, thấp hơn thì sạc từ lưới (tối đa 500 W, không quá Công suất sạc tối đa). Muốn tắt sạc từ lưới thì đặt bằng Pin ngắt xả.',
-    modes: ['LOAD', 'EXPORT', 'LOADACC'],
+    hint: 'Bám tải: pin dưới mức này máy thôi xả và nghỉ, tải dùng điện lưới; pin vượt mức này 1 % thì chạy lại. Các chế độ hòa lưới khác: máy giữ pin quanh mức này, thấp hơn thì sạc bù từ lưới (tối đa 500 W, không quá Công suất sạc tối đa; đặt bằng Pin ngắt xả để tắt).',
+    // STM32 5.4.32+: mọi chế độ nối lưới đều theo mức này (5.4.39: cả lúc khởi động).
+    modes: ['LOAD', 'CHG', 'EXPORT', 'ACCOUPLE', 'LOADACC'],
   },
   {
     key: 'PIMP',

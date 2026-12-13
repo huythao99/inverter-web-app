@@ -108,8 +108,29 @@ export const IST_LABEL: Record<string, string> = {
  */
 export const isBypass = (ist?: string | null) => (ist ?? '').trim() === 'BYPASS';
 export const BYPASS_TEXT = 'Máy đang nghỉ, tải đang dùng điện lưới trực tiếp';
-export const BYPASS_HINT =
-  'Pin yếu nên máy tạm nghỉ, tải ở cổng LOAD vẫn có điện lưới. Khi pin hồi máy tự chạy lại, lúc đó tải mất điện 1–3 giây là bình thường.';
+export const BYPASS_HINT = 'Pin yếu nên máy tạm nghỉ, tải ở cổng LOAD vẫn có điện lưới. Khi pin hồi máy tự chạy lại.';
+
+/**
+ * Câu giải thích IST=BYPASS. STM32 5.4.38+: ở Bám tải (LOAD) pin dưới Mức giữ
+ * áp pin (VEXP, đang áp dụng, kể cả mức của lịch) là máy nghỉ dù pin còn trên
+ * Pin chạy lại, và chạy lại khi pin vượt VEXP × 1,01 liên tục 10 s (5.4.39 bỏ
+ * sàn VRES + 1 V). Chạy lại không nhả relay (trừ lần đầu sau khi cấp nguồn).
+ */
+export function bypassHint(tlm?: Record<string, string>, cfg?: Record<string, string>): string {
+  const mode = (cfg?.MODE ?? tlm?.MODE ?? '').trim();
+  const vexp = Number.parseFloat(cfg?.VEXP ?? '');
+  if (mode === 'LOAD' && Number.isFinite(vexp)) {
+    return `Pin đã xuống mức dừng xả (${vexp.toFixed(1)} V) nên máy nghỉ, tải ở cổng LOAD đang dùng điện lưới. Máy tự chạy lại khi pin lên khoảng ${(vexp * 1.01).toFixed(1)} V.`;
+  }
+  return BYPASS_HINT;
+}
+
+/** Pin xuống dưới Mức giữ áp pin thì máy làm gì (STM32 5.4.38+: Bám tải thì nghỉ, không sạc). */
+export function vexpBelowText(mode?: string | null): string {
+  return (mode ?? '').trim() === 'LOAD'
+    ? 'Pin dưới mức này máy sẽ thôi xả và nghỉ, tải dùng điện lưới (không sạc từ lưới)'
+    : 'Pin dưới mức này máy sẽ lấy điện lưới sạc bù (tối đa 500 W, không quá Công suất sạc tối đa)';
+}
 
 /**
  * STM32 >= 5.4.30: máy đang tự test phần cứng (bật từ phím trên máy, tự dừng

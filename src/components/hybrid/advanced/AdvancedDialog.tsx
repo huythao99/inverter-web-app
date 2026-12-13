@@ -201,11 +201,13 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
           (sysChange
             ? 'Đặt sai các mục này có thể làm hỏng pin. Đổi hệ pin: máy đặt lại tỉ số biến áp N theo hệ mới và Lf = 1,0 mH.'
             : 'Đặt sai các mục này có thể làm hỏng pin:') +
-          (set.SYS === '60'
-            ? ' Hệ 60 V chỉ dùng cho pin LiFePO4 20S (áp sạc 68,9 V, quá áp 69,9 V).'
-            : set.SYS === '72'
-              ? ' Máy hiện chưa nhận hệ 72 V (sẽ báo ngoài dải).'
-              : ''),
+          (adv?.divider1m
+            ? ''
+            : set.SYS === '60'
+              ? ' Hệ 60 V chỉ dùng cho pin LiFePO4 20S (áp sạc 68,9 V, quá áp 69,9 V).'
+              : set.SYS === '72'
+                ? ' Mạch này (cầu chia 470k) chưa nhận hệ 72 V (sẽ báo ngoài dải), cần mạch cầu chia 1M.'
+                : ''),
         list: needConfirm.map((f) => `${f.label}: ${set[f.key]} ${f.unit}`),
         ok: 'Áp dụng',
       });

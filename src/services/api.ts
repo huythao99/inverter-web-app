@@ -33,6 +33,7 @@ import type {
   ShareGroupOverview,
   ActivityPage,
   HybridAdvanced,
+  HybridHwtest,
 } from '../types';
 
 // In dev mode, use relative URL so Vite proxy can forward to VITE_API_URL
@@ -577,6 +578,17 @@ export const sendHybridCommand = async (
   cmd: HybridCommand
 ): Promise<{ cmd: HybridCommand; sentAt: string }> => {
   const response = await api.post(`/hybrids/${deviceId}/command`, { cmd });
+  return response.data;
+};
+
+// Test phần cứng (STM32 >= 5.4.41): v = 10..180 V bắt đầu, 0 = dừng.
+export const getHybridHwtest = async (deviceId: string): Promise<HybridHwtest> => {
+  const response = await api.get(`/hybrids/${deviceId}/hwtest`);
+  return response.data;
+};
+
+export const setHybridHwtest = async (deviceId: string, v: number): Promise<{ v: number; requestAt: string }> => {
+  const response = await api.post(`/hybrids/${deviceId}/hwtest`, { v });
   return response.data;
 };
 

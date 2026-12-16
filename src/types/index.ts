@@ -261,6 +261,27 @@ export interface HybridEnergy {
 export type HybridCommand = 'FAULT_RST' | 'STOP' | 'RUN' | 'SAVE' | 'LFMEAS' | 'POWERON';
 
 /** Advanced settings menu (STM32 >= 5.4.12): GET /hybrids/:id/advanced. */
+/** Test phần cứng (STM32 >= 5.4.41, ESP32 >= 1.3.14): GET /hybrids/:id/hwtest. */
+export interface HybridHwtest {
+  /** null = chưa biết firmware STM32. */
+  stmSupported: boolean | null;
+  espSupported: boolean;
+  stmFw: string | null;
+  espFw: string | null;
+  online: boolean;
+  src: string | null;
+  st: string | null;
+  ist: string | null;
+  running: boolean;
+  /** $HWT gần nhất: ST F VO VX VB VG II IG [IH] T1 T2 FAN MVO MVG MVB MII MIG MIH MT1 MT2. */
+  hwt: Record<string, string> | null;
+  hwtAt: string | null;
+  requestAt: string | null;
+  verdict: { level: 'ok' | 'warn' | 'bad' | 'info'; text: string; ratio: number | null } | null;
+  pins: { key: string; label: string; mv: number; ok: boolean }[];
+  nak: { err: string; text: string; at: string } | null;
+}
+
 export interface HybridAdvanced {
   /** false: this STM32 firmware has no advanced menu. */
   supported: boolean;

@@ -39,6 +39,12 @@ export function useHybridMqtt(
       const f = parseHinvlf(raw);
       if (!f) return;
       const now = new Date().toISOString();
+      // Test phần cứng (STM32 5.4.41): số đo / kết quả, khối Test phần cứng tự tải lại.
+      if (f.type === 'HWT' || (f.type === 'ACK' && f.words.includes('HWTEST'))) {
+        queryClient.invalidateQueries({ queryKey: ['hybrid-hwtest', deviceId] });
+        markSeen();
+        return;
+      }
       let patch: Partial<HybridLatest> = {};
       if (f.type === 'TLM') patch = { tlm: f.items, tlmAt: now };
       // A new $CFG means the device re-reported its settings: an older NAK is over.
@@ -57,6 +63,7 @@ export function useHybridMqtt(
         status: 'online',
         lastSeenAt: now,
       }));
+      if (f.type === 'NAK') queryClient.invalidateQueries({ queryKey: ['hybrid-hwtest', deviceId] });
       if (f.type === 'CFG' || f.type === 'NAK') {
         queryClient.invalidateQueries({ queryKey: ['hybrid-setting', deviceId] });
       }

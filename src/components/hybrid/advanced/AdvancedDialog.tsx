@@ -18,6 +18,7 @@ import type { ConfirmAsk } from '../ui';
 import { AdvGroups, Calibration, FactoryReset, LockForm, Note } from './AdvancedParts';
 import { errText, sleep, waitResult } from './helpers';
 import { LfMeasure, lfMeasSupported, runLfMeasure } from './LfMeasure';
+import { HybridHwTestCard } from '../HwTestCard';
 import { versionAtLeast } from '../../../utils/version';
 import type { Result } from './helpers';
 
@@ -447,8 +448,14 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
             </p>
             <p className="mt-1 text-xs text-blue-800">{HWTEST_HINT}</p>
             <p className="mt-3 flex items-center gap-2 text-xs text-blue-700">
-              <LoadingSpinner size="sm" /> Hộp thoại tự mở lại khi máy test xong.
+              <LoadingSpinner size="sm" /> Hộp thoại tự mở lại khi máy kiểm thử xong.
             </p>
+            {/* Đã mở khoá: xem số đo và dừng được test (kể cả test bật tại máy). */}
+            {unlocked && (
+              <div className="mt-3 bg-white rounded-xl">
+                <HybridHwTestCard deviceId={deviceId} embedded />
+              </div>
+            )}
           </div>
         ) : !unlocked ? (
           <LockForm
@@ -529,6 +536,7 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
                   fw529={fw529}
                 />
                 {lfMeasSupported(adv?.fw) && <LfMeasure busy={busy} onMeasure={() => void measureLf()} />}
+                <HybridHwTestCard deviceId={deviceId} embedded />
                 <Calibration
                   a={a}
                   draft={calDraft}

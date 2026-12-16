@@ -774,4 +774,11 @@ export const getServicedDevices = async (): Promise<{
   level: 'view' | 'control';
   items: ServicedDevice[];
 }> => (await api.get('/technician/devices')).data;
+/** Kỹ thuật viên tự thêm máy của khách (máy phải có sẵn trong tài khoản khách). */
+export const addServicedDevice = async (body: {
+  deviceId: string;
+  kind: 'inverter' | 'charger' | 'hybrid';
+  email: string;
+}): Promise<{ added: boolean; deviceId: string; kind: string; ownerEmail: string }> =>
+  (await api.post('/technician/devices', body)).data;
 export const getMyTechnicians = async (): Promise<MyTechnician[]> => (await api.get('/technician/of-my-devices')).data;

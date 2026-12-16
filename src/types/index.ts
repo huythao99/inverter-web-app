@@ -581,6 +581,14 @@ export interface ServicedDevice {
   kind: 'inverter' | 'charger' | 'hybrid' | null;
   deviceName: string | null;
   description: string | null;
+  firmwareVersion?: string | null;
+  /** Lần cuối máy gửi dữ liệu (null = chưa có). */
+  lastSeenAt?: string | null;
+  /** null = chưa lắp. */
+  online?: boolean | null;
+  /** Mã lỗi máy đang báo (hybrid / bộ sạc), null = không lỗi. */
+  fault?: string | null;
+  locked?: boolean;
 }
 /** A technician servicing some of my devices (read only). */
 export interface MyTechnician {

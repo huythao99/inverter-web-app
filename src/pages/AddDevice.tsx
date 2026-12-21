@@ -365,7 +365,7 @@ export function AddDevice() {
                     }`}
                   >
                     <div className="p-2 bg-blue-100 rounded-lg">
-                      <Cpu className="w-5 h-5 text-blue-600" />
+                      <Cpu className="w-5 h-5 text-blue-700" />
                     </div>
                     <div>
                       <p className="font-medium text-gray-900">Inverter</p>
@@ -411,7 +411,7 @@ export function AddDevice() {
 
               <div className="text-center">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Wifi className="w-8 h-8 text-blue-600" />
+                  <Wifi className="w-8 h-8 text-blue-700" />
                 </div>
                 <h2 className="text-xl font-semibold text-gray-900">
                   Bước 1: Kết nối WiFi thiết bị
@@ -519,7 +519,7 @@ export function AddDevice() {
             <div className="space-y-6">
               <div className="text-center">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Settings className="w-8 h-8 text-blue-600" />
+                  <Settings className="w-8 h-8 text-blue-700" />
                 </div>
                 <h2 className="text-xl font-semibold text-gray-900">
                   Bước 2: Cấu hình thiết bị
@@ -547,7 +547,7 @@ export function AddDevice() {
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
-                    <m.icon className="w-5 h-5 text-blue-600 flex-shrink-0" />
+                    <m.icon className="w-5 h-5 text-blue-700 flex-shrink-0" />
                     <div>
                       <p className="font-medium text-gray-900 text-sm">{m.title}</p>
                       <p className="text-xs text-gray-500">{m.sub}</p>
@@ -669,7 +669,7 @@ export function AddDevice() {
                       setSubmitStatus('success');
                       setCurrentStep(3);
                     }}
-                    className="w-full py-2 text-blue-600 text-sm hover:underline"
+                    className="w-full py-2 text-blue-700 text-sm hover:underline"
                   >
                     Tôi đã hoàn tất → Tiếp tục
                   </button>
@@ -728,7 +728,7 @@ export function AddDevice() {
                     type="checkbox"
                     checked={isOpenNetwork}
                     onChange={(e) => setIsOpenNetwork(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    className="w-4 h-4 text-blue-700 border-gray-300 rounded focus:ring-blue-500"
                   />
                   <span className="text-sm font-medium text-gray-700">
                     Mạng mở (không mật khẩu)

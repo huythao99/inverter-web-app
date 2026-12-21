@@ -19,7 +19,7 @@ import { SlidingSegmented } from './SlidingSegmented';
 
 // Cùng icon / màu với thẻ thiết bị ở các tab Hoà lưới / Hybrid / Bộ sạc (DeviceCard).
 const KIND = {
-  inverter: { label: 'Hòa lưới', icon: Cpu, path: '/devices', bg: 'bg-blue-50', fg: 'text-blue-600' },
+  inverter: { label: 'Hòa lưới', icon: Cpu, path: '/devices', bg: 'bg-blue-50', fg: 'text-blue-700' },
   hybrid: { label: 'Hybrid', icon: Shuffle, path: '/hybrids', bg: 'bg-purple-50', fg: 'text-purple-600' },
   charger: { label: 'Bộ sạc', icon: BatteryCharging, path: '/chargers', bg: 'bg-green-50', fg: 'text-green-600' },
 } as const;
@@ -227,7 +227,7 @@ export function TechnicianDeviceList({ items, level }: { items: ServicedDevice[]
                 className="flex w-full items-center gap-2 text-left"
               >
                 {key ? (
-                  <User className="h-5 w-5 shrink-0 text-blue-600" />
+                  <User className="h-5 w-5 shrink-0 text-blue-700" />
                 ) : (
                   <Package className="h-5 w-5 shrink-0 text-gray-500" />
                 )}

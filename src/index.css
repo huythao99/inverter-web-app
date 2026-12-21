@@ -2,11 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Be Vietnam Pro (OFL, public/fonts/OFL.txt) – cùng font với app di động. */
+@font-face { font-family: 'Be Vietnam Pro'; src: url('/app/fonts/BeVietnamPro-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('/app/fonts/BeVietnamPro-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('/app/fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('/app/fonts/BeVietnamPro-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
-    Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  @apply font-sans text-gray-900 bg-canvas;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Sơ đồ năng lượng: chuỗi chấm chạy dọc đường nối (giống app). */
+@keyframes flow-dash { to { stroke-dashoffset: -20; } }
+.flow-dots { stroke-dasharray: 2 8; stroke-linecap: round; animation: flow-dash 0.9s linear infinite; }
+@keyframes hub-pulse { 0%, 100% { box-shadow: 0 0 0 8px rgba(29,141,253,.14); } 50% { box-shadow: 0 0 0 14px rgba(29,141,253,.06); } }
+.hub-pulse { animation: hub-pulse 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .flow-dots, .hub-pulse { animation: none; }
 }
 
 /* Charger energy flow: dot travelling along a link. */

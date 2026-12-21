@@ -27,7 +27,7 @@ export function Tools() {
         <div className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center">
-              <Wrench className="w-7 h-7 text-blue-600" />
+              <Wrench className="w-7 h-7 text-blue-700" />
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="text-xl font-bold text-gray-900">Công cụ</h1>
@@ -155,7 +155,7 @@ function ToroidCalculator() {
 
           <section className="border-t border-gray-100 pt-4">
             <p className="text-xs font-semibold tracking-wider text-gray-400 uppercase">Công suất ước lượng</p>
-            <p className="mt-1 text-4xl sm:text-5xl font-bold tabular-nums text-blue-600">
+            <p className="mt-1 text-4xl sm:text-5xl font-bold tabular-nums text-blue-700">
               {r.ok ? nf(r.power) : '–'}
               <span className="ml-1 text-lg font-medium text-gray-500">W</span>
             </p>

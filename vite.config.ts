@@ -9,31 +9,24 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'logo.svg', 'fonts/*.ttf'],
       manifest: {
         name: 'Giabao Inverter',
         short_name: 'Inverter',
         description: 'Giám sát và quản lý thiết bị inverter năng lượng mặt trời',
-        theme_color: '#3b82f6',
-        background_color: '#f9fafb',
+        theme_color: '#1D8DFD',
+        background_color: '#F4F5F7',
         display: 'standalone',
         start_url: '/app/',
         scope: '/app/',
         icons: [
-          {
-            src: 'favicon.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: 'favicon.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
         runtimeCaching: [
           {
             // Cache the Add Device page for offline use

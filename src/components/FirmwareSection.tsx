@@ -54,7 +54,7 @@ const ESP_LABEL: Record<string, string> = {
 // ---- UI pieces -------------------------------------------------------------
 
 const TONE_CLASS: Record<Tone, string> = {
-  info: 'text-blue-600',
+  info: 'text-blue-700',
   ok: 'text-green-600',
   warn: 'text-amber-700',
   error: 'text-red-600',
@@ -387,7 +387,7 @@ export function FirmwareSection({
       {/* ---- ESP32 controller ---- */}
       <div className="border-t border-gray-200 pt-4 space-y-3">
         <h5 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-blue-600" />
+          <Cpu className="w-4 h-4 text-blue-700" />
           Bộ điều khiển (ESP32)
         </h5>
         <Row label="Phiên bản hiện tại" value={espCurrent || '---'} />

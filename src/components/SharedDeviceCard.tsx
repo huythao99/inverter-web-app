@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { BatteryCharging, ChevronRight, Cpu, Eye, Wifi } from 'lucide-react';
+import { ChevronRight, Eye } from 'lucide-react';
+import { DeviceKindTile } from './ui/DeviceKindIcon';
 import type { SharedDevice } from '../services/api';
 
 interface SharedDeviceCardProps {
@@ -11,27 +12,21 @@ interface SharedDeviceCardProps {
 /** A device someone else shared read-only with the signed-in user. */
 export function SharedDeviceCard({ device, onLeave, leaving }: SharedDeviceCardProps) {
   const isCharger = device.kind === 'charger';
-  const Icon = isCharger ? BatteryCharging : Cpu;
   const to = `${isCharger ? '/chargers' : '/devices'}/${encodeURIComponent(
     device.deviceId
   )}?owner=${encodeURIComponent(device.ownerUid)}`;
 
   return (
-    <div className="min-w-0 bg-white rounded-lg shadow-sm border border-amber-200 hover:shadow-md transition-all">
+    <div className="min-w-0 rounded-2xl border border-amber-200 bg-white shadow-sm transition-all hover:border-amber-300">
       <Link to={to} className="block p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            <div className={`shrink-0 p-3 rounded-lg ${isCharger ? 'bg-green-50' : 'bg-blue-50'}`}>
-              <Icon className={`w-6 h-6 ${isCharger ? 'text-green-600' : 'text-blue-600'}`} />
-            </div>
+            <DeviceKindTile kind={device.kind} size="lg" />
             <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-semibold text-gray-900 break-words line-clamp-2">
                 {device.deviceName?.trim() || device.deviceId}
               </h3>
-              <p className="text-sm text-gray-500 flex items-start mt-1 min-w-0">
-                <Wifi className="w-4 h-4 mr-1 mt-0.5 shrink-0" />
-                <span className="break-all">{device.deviceId}</span>
-              </p>
+              <p className="mt-0.5 truncate text-sm text-gray-500">{device.deviceId}</p>
               <span className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
                 <Eye className="w-3 h-3" /> Chỉ xem
               </span>

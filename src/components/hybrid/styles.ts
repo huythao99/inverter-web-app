@@ -1,5 +1,5 @@
 // Lớp Tailwind dùng chung cho các khối của hybrid.
-export const CARD = 'bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60';
+export const CARD = 'bg-white rounded-2xl shadow-sm border border-gray-200';
 export const INPUT =
   'w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500';
 const BTN =

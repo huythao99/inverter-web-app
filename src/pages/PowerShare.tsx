@@ -91,7 +91,7 @@ export function PowerShare() {
         ) : groups.length === 0 ? (
           <div className="rounded-xl bg-white border border-gray-200 px-6 py-14 text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50">
-              <Share2 className="w-7 h-7 text-blue-600" />
+              <Share2 className="w-7 h-7 text-blue-700" />
             </div>
             <p className="font-semibold text-gray-900">Chưa có nhóm chia sẻ nào</p>
             <p className="mt-1 text-sm text-gray-500">Gộp công suất xả của nhiều máy hoà lưới rồi chia lại theo tỉ lệ bạn đặt.</p>

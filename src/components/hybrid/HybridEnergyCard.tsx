@@ -25,7 +25,7 @@ export function HybridEnergyCard({
   const shown =
     period === 'month' ? energy?.month : period === 'total' ? energy?.total ?? undefined : energy?.today;
   const items = [
-    { label: 'Pin xả', v: shown?.edis, cls: 'text-blue-600' },
+    { label: 'Pin xả', v: shown?.edis, cls: 'text-blue-700' },
     { label: 'Pin sạc', v: shown?.echg, cls: 'text-blue-400' },
     { label: 'Lấy lưới', v: shown?.eimp, cls: 'text-emerald-600' },
     { label: 'Đẩy lưới', v: shown?.eexp, cls: 'text-emerald-400' },

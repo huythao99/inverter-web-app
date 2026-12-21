@@ -240,7 +240,7 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
     return (
       <div className={`${CARD} p-4 sm:p-5 text-sm text-gray-700`}>
         <h4 className="text-base font-semibold text-gray-900 mb-2 flex items-center gap-2">
-          <CalendarClock className="w-5 h-5 text-blue-600" /> Lịch theo giờ
+          <CalendarClock className="w-5 h-5 text-blue-700" /> Lịch theo giờ
         </h4>
         <p>
           Cần cập nhật bộ điều khiển (ESP32) lên bản {view.minEspFw} trở lên để dùng lịch theo giờ
@@ -308,7 +308,7 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
         <div className="flex items-start justify-between gap-3">
           <div>
             <h4 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-              <CalendarClock className="w-5 h-5 text-blue-600" /> Lịch theo giờ
+              <CalendarClock className="w-5 h-5 text-blue-700" /> Lịch theo giờ
             </h4>
             <p className="mt-1 text-xs text-gray-500">
               Đổi Công suất tối đa và Mức giữ áp pin theo giờ trong ngày (giờ Việt Nam). Bộ điều khiển tự áp theo giờ,

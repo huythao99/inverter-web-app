@@ -50,6 +50,8 @@ import { EnergyChart } from '../components/EnergyChart';
 import { Layout } from '../components/Layout';
 import { useAuth } from '../contexts/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { TypeChips } from '../components/ui/TypeChips';
+import { DeviceKindTile } from '../components/ui/DeviceKindIcon';
 import {
   getDevice,
   getDeviceSettings,
@@ -376,11 +378,13 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
           {!isPublic && (
             <Link
               to="/"
-              className="p-2 hover:bg-white/50 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Quay lại"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white transition-colors hover:bg-gray-50"
             >
               <ArrowLeft className="w-5 h-5 text-gray-700" />
             </Link>
           )}
+          <DeviceKindTile kind="inverter" />
           <div className="flex-1 min-w-0">
             {isEditingName && isOwner ? (
               <div className="flex items-center space-x-2">
@@ -428,7 +432,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
           {isOwner && (
           <button
             onClick={() => setShowShare(true)}
-            className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-600 flex-shrink-0"
+            className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-700 flex-shrink-0"
             title="Chia sẻ cho người khác xem (mời qua email hoặc tạo link)"
             aria-label="Chia sẻ"
           >
@@ -438,7 +442,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
           {!legacy && (
           <button
             onClick={() => setShowRestartConfirm(true)}
-            className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-600 flex-shrink-0"
+            className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-700 flex-shrink-0"
             title="Khởi động lại thiết bị"
           >
             <RotateCcw className="w-5 h-5" />
@@ -569,27 +573,15 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
         )}
 
         {/* Tabs */}
-        <div className="border-b border-gray-200">
-          <nav className="flex space-x-4 overflow-x-auto scrollbar-none">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex items-center space-x-2 py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex-shrink-0 ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+        <TypeChips
+          label="Mục của thiết bị"
+          items={tabs.map((t) => ({ id: t.id as TabType, label: t.label, icon: <t.icon className="h-4 w-4" /> }))}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
 
         {/* Tab Content */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 sm:p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
           {activeTab === 'overview' && (
             <OverviewTab
               latestData={latestDataQuery.data}
@@ -768,7 +760,7 @@ function OverviewTab({
       {parsedData ? (
         <>
           {/* Thông tin hệ thống - matching mobile layout */}
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 space-y-3">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
             <p className="text-sm font-semibold text-gray-700">Thông tin hệ thống</p>
 
             {/* Battery top center + voltage/current top-right */}
@@ -783,8 +775,8 @@ function OverviewTab({
                 <p className="text-xs text-gray-400">Công suất xả</p>
               </div>
               <div className="flex flex-col items-end justify-start space-y-1.5 pt-1">
-                <p className="text-xs text-gray-500 text-right">Điện áp: <span className="text-blue-600 font-semibold">{parsedData.batteryVoltage.toFixed(2)} V</span></p>
-                <p className="text-xs text-gray-500 text-right">Dòng điện xả: <span className="text-blue-600 font-semibold">{parsedData.dischargeCurrent.toFixed(2)} A</span></p>
+                <p className="text-xs text-gray-500 text-right">Điện áp: <span className="text-blue-700 font-semibold">{parsedData.batteryVoltage.toFixed(2)} V</span></p>
+                <p className="text-xs text-gray-500 text-right">Dòng điện xả: <span className="text-blue-700 font-semibold">{parsedData.dischargeCurrent.toFixed(2)} A</span></p>
               </div>
             </div>
 
@@ -882,7 +874,7 @@ function OverviewTab({
       {/* Hôm nay */}
       <div>
         <p className="text-sm font-semibold text-gray-900 mb-2">Hôm nay</p>
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
           <div className="flex justify-between">
             <EnergyCol
               iconSrc={asset('assets/icons/icon_battery_2.svg')}
@@ -906,7 +898,7 @@ function OverviewTab({
       {/* Tháng này */}
       <div>
         <p className="text-sm font-semibold text-gray-900 mb-2">Tháng này</p>
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
           <div className="flex justify-between">
             <EnergyCol
               iconSrc={asset('assets/icons/icon_battery_2.svg')}
@@ -1215,7 +1207,7 @@ function SettingsTab({
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="p-2 bg-blue-100 rounded-lg">
-                <Activity className="w-5 h-5 text-blue-600" />
+                <Activity className="w-5 h-5 text-blue-700" />
               </div>
               <span className="text-sm font-medium text-gray-700">Công suất hoà tối đa</span>
             </div>
@@ -1556,7 +1548,7 @@ function ScheduleTab({
             {/* Power */}
             <div className="flex items-center gap-3">
               <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
-                <Activity className="w-4 h-4 text-blue-600" />
+                <Activity className="w-4 h-4 text-blue-700" />
               </div>
               <span className="text-sm font-medium text-gray-700 flex-1 min-w-0">Công suất tối đa</span>
               <div className="flex items-center gap-2 flex-shrink-0">
@@ -1605,7 +1597,7 @@ function ScheduleTab({
       {schedules.length < MAX_SCHEDULES && (
         <button
           onClick={addSchedule}
-          className="w-full py-3 border-2 border-dashed border-blue-300 rounded-xl text-blue-600 font-medium hover:bg-blue-50 transition-colors flex items-center justify-center space-x-2"
+          className="w-full py-3 border-2 border-dashed border-blue-300 rounded-xl text-blue-700 font-medium hover:bg-blue-50 transition-colors flex items-center justify-center space-x-2"
         >
           <Plus className="w-5 h-5" />
           <span>Thêm lịch xả</span>
@@ -1659,7 +1651,7 @@ function SupportTab() {
       <SupportItem
         icon={Cpu}
         iconBg="bg-blue-100"
-        iconColor="text-blue-600"
+        iconColor="text-blue-700"
         title="Hỗ trợ phần cứng"
         name={config?.hardwareSupportName}
         phone={config?.hardwareSupportPhone}

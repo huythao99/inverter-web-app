@@ -154,7 +154,7 @@ export function ShareDialog({ kind, deviceId, deviceName, onClose }: ShareDialog
         <div className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
           <div className="min-w-0">
             <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-              <Eye className="w-5 h-5 text-blue-600 shrink-0" />
+              <Eye className="w-5 h-5 text-blue-700 shrink-0" />
               Chia sẻ quyền xem
             </h3>
             <p className="text-sm text-gray-500 mt-0.5 truncate">{deviceName || deviceId}</p>
@@ -272,7 +272,7 @@ export function ShareDialog({ kind, deviceId, deviceName, onClose }: ShareDialog
                       <span className="flex-1">{expiry.text}</span>
                       <button
                         onClick={() => setShowExtend((v) => !v)}
-                        className="text-xs font-semibold text-blue-600 hover:underline shrink-0"
+                        className="text-xs font-semibold text-blue-700 hover:underline shrink-0"
                       >
                         Gia hạn
                       </button>

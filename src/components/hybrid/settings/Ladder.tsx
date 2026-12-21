@@ -66,7 +66,7 @@ export function Ladder({
                 {used && <Chip>đang dùng</Chip>}
                 {pending.has(k) && <PendingBadge />}
                 {canUndo && <UndoButton label={f.label} onClick={() => onUndo(k)} />}
-                {pulled.includes(k) && <span className="text-[11px] font-semibold text-blue-600">tự chỉnh</span>}
+                {pulled.includes(k) && <span className="text-[11px] font-semibold text-blue-700">tự chỉnh</span>}
               </>
             }
             note={err ?? (focusKey === k ? hint(k) : undefined)}

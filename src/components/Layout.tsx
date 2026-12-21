@@ -1,8 +1,7 @@
 import { ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, HousePlug, LayoutGrid, LogOut, Sun, User, Wrench } from 'lucide-react';
+import { BarChart3, HousePlug, LayoutGrid, LogOut, User, Wrench } from 'lucide-react';
 import { SupportBanner } from './SupportBanner';
-import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { useAuth } from '../contexts/AuthContext';
 
 // "Thiết bị" stays selected on device pages too (/devices/..., /chargers/...).
@@ -36,10 +35,6 @@ export function Layout({ children }: LayoutProps) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const nav = useSlidingIndicator(
-    TABS.findIndex((t) => t.match(pathname)),
-    'main-nav',
-  );
 
   const handleSignOut = async () => {
     await signOut();
@@ -47,17 +42,17 @@ export function Layout({ children }: LayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas">
       <SupportBanner className="relative z-30" />
 
       {/* Header */}
-      <header className="relative z-20 bg-white shadow-sm border-b border-gray-200">
+      <header className="relative z-20 border-b border-gray-200 bg-white/90 backdrop-blur">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 min-w-0">
-              <Sun className="w-8 h-8 text-yellow-500 shrink-0" />
-              <span className="text-lg sm:text-xl font-bold text-gray-900 whitespace-nowrap">
+              <img src="/app/logo.svg" alt="" className="h-9 w-9 shrink-0" />
+              <span className="text-lg font-bold text-gray-900 whitespace-nowrap sm:text-xl">
                 Giabao Inverter
               </span>
             </Link>
@@ -75,7 +70,9 @@ export function Layout({ children }: LayoutProps) {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <User className="w-8 h-8 text-gray-400 shrink-0" />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-500 text-sm font-bold text-white">
+                        {(user.displayName || user.email || '?').trim().charAt(0).toUpperCase() || <User className="h-4 w-4" />}
+                      </span>
                     )}
                     <span className="text-sm text-gray-700 hidden sm:block truncate max-w-[16rem]" title={user.displayName || user.email || undefined}>
                       {user.displayName || user.email}
@@ -84,7 +81,7 @@ export function Layout({ children }: LayoutProps) {
                   <button
                     onClick={handleSignOut}
                     aria-label="Đăng xuất"
-                    className="flex items-center gap-1 shrink-0 p-1 text-gray-600 hover:text-gray-900 transition-colors"
+                    className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900"
                   >
                     <LogOut className="w-5 h-5" />
                     <span className="hidden sm:block text-sm">Đăng xuất</span>
@@ -98,32 +95,24 @@ export function Layout({ children }: LayoutProps) {
 
       {/* Section tabs (same sections as the mobile app's bottom bar) */}
       {user && (
-        <nav className="relative z-10 bg-white border-b border-gray-200">
-          <div
-            ref={nav.containerRef}
-            className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto"
-          >
-            {/* Sliding underline under the active tab */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-blue-600"
-              style={nav.indicatorStyle}
-            />
-            {TABS.map(({ to, label, icon: Icon, match }, i) => (
-              <NavLink
-                key={to}
-                to={to}
-                ref={nav.itemRef(i)}
-                className={() =>
-                  `relative flex items-center gap-2 shrink-0 px-3 sm:px-4 py-3 text-sm font-medium transition-colors duration-300 ${
-                    match(pathname) ? 'text-blue-700' : 'text-gray-500 hover:text-gray-800'
-                  }`
-                }
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </NavLink>
-            ))}
+        <nav aria-label="Mục chính" className="relative z-10 border-b border-gray-200 bg-white">
+          <div className="mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 py-2 scrollbar-none sm:px-6 lg:px-8">
+            {TABS.map(({ to, label, icon: Icon, match }) => {
+              const on = match(pathname);
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  aria-current={on ? 'page' : undefined}
+                  className={`flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+                    on ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${on ? 'text-blue-500' : ''}`} />
+                  {label}
+                </NavLink>
+              );
+            })}
           </div>
         </nav>
       )}

@@ -282,7 +282,7 @@ export function HybridFirmwareTab({ deviceId, isOnline }: { deviceId: string; is
         </button>
       </div>
 
-      <Card icon={<Cpu className="w-5 h-5 text-blue-600" />} title="Bộ điều khiển (ESP32)">
+      <Card icon={<Cpu className="w-5 h-5 text-blue-700" />} title="Bộ điều khiển (ESP32)">
         <Row label="Phiên bản hiện tại" value={esp.currentVersion ?? '---'} />
         <Row label="Phiên bản mới nhất" value={esp.targetVersion ?? '---'} />
         {esp.updateAvailable && espNew?.notes && (
@@ -301,7 +301,7 @@ export function HybridFirmwareTab({ deviceId, isOnline }: { deviceId: string; is
           );
           if (ok) espMutation.mutate();
         }, 'bg-blue-600 hover:bg-blue-700')}
-        {espNote && <p className={`text-sm ${espNote.error ? 'text-red-600' : 'text-blue-600'}`}>{espNote.text}</p>}
+        {espNote && <p className={`text-sm ${espNote.error ? 'text-red-600' : 'text-blue-700'}`}>{espNote.text}</p>}
         {espOta && (
           <Progress
             label={ESP_LABEL[espOta.status] ?? espOta.status}

@@ -83,7 +83,7 @@ function Readings({ hwt }: { hwt: Record<string, string> }) {
           <button
             type="button"
             onClick={() => setPins((p) => !p)}
-            className="w-full py-2 text-left text-xs font-medium text-blue-600"
+            className="w-full py-2 text-left text-xs font-medium text-blue-700"
           >
             {pins ? 'Ẩn' : 'Xem'} mV tại chân ADC (cho kỹ thuật)
           </button>
@@ -190,7 +190,7 @@ export function HybridHwTestCard({ deviceId, embedded = false }: { deviceId: str
       <div className="flex items-center gap-2">
         <Wrench className="w-5 h-5 text-gray-500" />
         <h3 className="flex-1 font-semibold text-gray-900">Kiểm thử phần cứng</h3>
-        {running && <span className="text-xs font-medium text-blue-600 animate-pulse">Đang kiểm thử…</span>}
+        {running && <span className="text-xs font-medium text-blue-700 animate-pulse">Đang kiểm thử…</span>}
       </div>
       <p className="mt-1 text-xs text-gray-500">
         Cho cầu H phát điện áp kiểm thử (không ổn áp) để biết từ xa MOSFET và mạch lái còn tốt không. Cần firmware máy

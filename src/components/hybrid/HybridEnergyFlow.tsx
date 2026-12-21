@@ -176,7 +176,7 @@ export function HybridEnergyFlow({ latest, online }: { latest?: HybridLatest; on
             title="Pin"
             watts={pinv}
             sub={flow.batteryState}
-            cls="text-blue-600"
+            cls="text-blue-700"
           />
           <Value title="Nhà" watts={load} sub="Ước tính" cls="text-amber-500" />
         </div>

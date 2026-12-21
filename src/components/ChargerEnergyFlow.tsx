@@ -82,7 +82,7 @@ function Side({
   a: number;
   color: 'orange' | 'blue';
 }) {
-  const text = color === 'orange' ? 'text-amber-500' : 'text-blue-600';
+  const text = color === 'orange' ? 'text-amber-500' : 'text-blue-700';
   const bar = color === 'orange' ? 'bg-amber-400' : 'bg-blue-500';
   return (
     <div className="flex flex-col items-center gap-2 min-w-0">
@@ -140,7 +140,7 @@ export function ChargerEnergyFlow({
         <div className="flex flex-col items-center">
           <Node icon={mpptIcon} ring="border-gray-200">
             <span className="text-[10px] sm:text-xs font-semibold text-gray-400 leading-tight">MPPT</span>
-            <span className="text-sm sm:text-base font-bold text-blue-600 leading-tight tabular-nums">
+            <span className="text-sm sm:text-base font-bold text-blue-700 leading-tight tabular-nums">
               {Math.round(pbat)} W
             </span>
           </Node>

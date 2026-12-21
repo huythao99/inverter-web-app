@@ -8,7 +8,7 @@ import { LoadingSpinner } from './LoadingSpinner';
 // from where (GET /devices/:id/activity or /chargers/:id/activity).
 
 const ACTION = {
-  settings: { label: 'Cài đặt', icon: Settings, cls: 'bg-blue-50 text-blue-600' },
+  settings: { label: 'Cài đặt', icon: Settings, cls: 'bg-blue-50 text-blue-700' },
   schedule: { label: 'Lịch trình', icon: Clock, cls: 'bg-violet-50 text-violet-600' },
   'grid-tie': { label: 'Hoà lưới', icon: Power, cls: 'bg-orange-50 text-orange-600' },
   command: { label: 'Lệnh', icon: Terminal, cls: 'bg-rose-50 text-rose-600' },

@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Cpu, RefreshCw, Plus, BatteryCharging, Eye, Shuffle, Wrench, Phone } from 'lucide-react';
+import { RefreshCw, Plus, Eye, Wrench, Phone } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { DeviceCard } from '../components/DeviceCard';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -17,6 +16,9 @@ import {
   type SharedDevice,
 } from '../services/api';
 import { SharedDeviceCard } from '../components/SharedDeviceCard';
+import { OverviewCard } from '../components/OverviewCard';
+import { TypeChips } from '../components/ui/TypeChips';
+import { DeviceKindIcon } from '../components/ui/DeviceKindIcon';
 import { TechnicianPanel } from '../components/TechnicianPanel';
 import { useAuth } from '../contexts/AuthContext';
 import { useDevicesOnline } from '../hooks/useDevicesOnline';
@@ -83,16 +85,15 @@ export function Dashboard() {
   const isLoadingAny = isLoading || chargerQuery.isLoading || hybridQuery.isLoading;
 
   const tabs = [
-    { id: 'inverter' as TabType, label: 'Hoà lưới', icon: Cpu, count: inverters.length },
-    { id: 'hybrid' as TabType, label: 'Hybrid', icon: Shuffle, count: hybrids.length },
+    { id: 'inverter' as TabType, label: 'Hoà lưới', icon: <DeviceKindIcon kind="inverter" className="h-4 w-4" />, count: inverters.length },
+    { id: 'hybrid' as TabType, label: 'Hybrid', icon: <DeviceKindIcon kind="hybrid" className="h-4 w-4" />, count: hybrids.length },
     // Technician tab before "Bộ sạc" so it stays visible on a phone.
-    ...(techMe ? [{ id: 'tech' as TabType, label: 'Kỹ thuật', icon: Wrench, count: techMe.used ?? 0 }] : []),
-    { id: 'charger' as TabType, label: 'Bộ sạc', icon: BatteryCharging, count: chargers.length },
+    ...(techMe ? [{ id: 'tech' as TabType, label: 'Kỹ thuật', icon: <Wrench className="h-4 w-4" />, count: techMe.used ?? 0 }] : []),
+    { id: 'charger' as TabType, label: 'Bộ sạc', icon: <DeviceKindIcon kind="charger" className="h-4 w-4" />, count: chargers.length },
   ];
 
   const activeList =
     activeTab === 'inverter' ? inverters : activeTab === 'hybrid' ? hybrids : chargers;
-  const tabSlider = useSlidingIndicator<HTMLElement>(tabs.findIndex((t) => t.id === activeTab));
   const sharedForTab = (sharedQuery.data?.devices ?? []).filter((d) => d.kind === activeTab);
 
   // Live online/offline badges (one wildcard MQTT subscription per kind).
@@ -102,6 +103,7 @@ export function Dashboard() {
   const inverterOnline = { ...inverterMqttOnline, ...inverterLegacyOnline };
   const chargerOnline = useDevicesOnline('charger', chargers.map((d) => d.deviceId));
   const hybridOnline = useDevicesOnline('hybrid', hybrids.map((d) => d.deviceId));
+  const onlineCount = (m: Record<string, string>) => Object.values(m).filter((v) => v === 'online').length;
 
   return (
     <Layout>
@@ -109,10 +111,10 @@ export function Dashboard() {
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Thiết bị của tôi</h1>
-            <p className="text-sm sm:text-base text-gray-500 mt-1">
-              Quản lý và giám sát các thiết bị inverter và bộ sạc
+            <p className="text-sm font-medium text-gray-500">
+              {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}
             </p>
+            <h1 className="mt-0.5 text-2xl font-bold text-gray-900 sm:text-3xl">Thiết bị của tôi</h1>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -124,7 +126,7 @@ export function Dashboard() {
               }}
               disabled={isRefetching || chargerQuery.isRefetching}
               aria-label="Làm mới"
-              className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 py-2 whitespace-nowrap bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+              className="flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-4 font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 sm:flex-none"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefetching || chargerQuery.isRefetching ? 'animate-spin' : ''}`}
@@ -133,7 +135,7 @@ export function Dashboard() {
             </button>
             <Link
               to="/add-device"
-              className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 py-2 whitespace-nowrap bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 font-semibold text-white transition-colors hover:bg-blue-700 sm:flex-none"
             >
               <Plus className="w-4 h-4" />
               <span>Thêm thiết bị</span>
@@ -144,9 +146,9 @@ export function Dashboard() {
         {(myTechQuery.data ?? []).map((t) => (
           <div
             key={`${t.email}-${t.phone}`}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-sm text-gray-700"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-gray-700"
           >
-            <Wrench className="h-4 w-4 text-blue-600" />
+            <Wrench className="h-4 w-4 text-blue-700" />
             <span>
               Kỹ thuật viên phụ trách: <b>{t.name || t.email}</b> ({t.devices.map((d) => d.deviceId).join(', ')})
             </span>
@@ -158,38 +160,18 @@ export function Dashboard() {
           </div>
         ))}
 
-        {/* Tabs */}
-        <div className="border-b border-gray-200">
-          <nav ref={tabSlider.containerRef} className="relative flex space-x-6 overflow-x-auto scrollbar-none">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-blue-500"
-              style={tabSlider.indicatorStyle}
-            />
-            {tabs.map((tab, i) => (
-              <button
-                key={tab.id}
-                ref={tabSlider.itemRef(i)}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center space-x-2 py-3 px-1 font-medium text-sm transition-colors duration-300 whitespace-nowrap flex-shrink-0 ${
-                  activeTab === tab.id ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                <span
-                  className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold ${
-                    activeTab === tab.id
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-gray-100 text-gray-500'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </nav>
-        </div>
+        {/* Loại thiết bị: chip cuộn ngang */}
+        <TypeChips items={tabs} value={activeTab} onChange={setActiveTab} />
+
+        {/* Tổng quan hôm nay của loại đang chọn */}
+        {activeTab !== 'tech' && !isLoadingAny && activeList.length > 0 && (
+          <OverviewCard
+            key={activeTab}
+            kind={activeTab}
+            deviceIds={activeList.map((d) => d.deviceId)}
+            online={onlineCount(activeTab === 'inverter' ? inverterOnline : activeTab === 'hybrid' ? hybridOnline : chargerOnline)}
+          />
+        )}
 
         {/* Content */}
         {activeTab === 'tech' && techMe ? (
@@ -229,12 +211,10 @@ export function Dashboard() {
             </button>
           </div>
         ) : activeList.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sm:p-12 text-center">
-            {activeTab === 'inverter' ? (
-              <Cpu className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            ) : (
-              <BatteryCharging className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            )}
+          <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-12">
+            <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+              <DeviceKindIcon kind={activeTab === 'tech' ? 'inverter' : activeTab} className="h-8 w-8" />
+            </span>
             <h3 className="text-lg font-medium text-gray-900">
               {activeTab === 'inverter'
                 ? 'Chưa có thiết bị hoà lưới'
@@ -251,14 +231,14 @@ export function Dashboard() {
             </p>
             <Link
               to="/add-device"
-              className="inline-flex items-center space-x-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-600 px-6 font-semibold text-white transition-colors hover:bg-blue-700"
             >
               <Plus className="w-5 h-5" />
               <span>Thêm thiết bị</span>
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             {activeTab === 'hybrid'
               ? hybrids.map((device) => (
                   <DeviceCard

@@ -201,7 +201,7 @@ export function HomeAssistant() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center gap-2 font-medium text-gray-900 text-sm">
-                  <Cpu className="w-4 h-4 text-blue-600" /> Biến tần
+                  <Cpu className="w-4 h-4 text-blue-700" /> Biến tần
                 </div>
                 <ul className="mt-2 space-y-1 text-sm text-gray-600 list-disc pl-5">
                   {INVERTER_SENSORS.map((s) => (
@@ -328,7 +328,7 @@ export function HomeAssistant() {
                   {cfg.devices.map((d) => (
                     <li key={`${d.kind}:${d.deviceId}`} className="flex items-center gap-3 py-2.5">
                       {d.kind === 'inverter' ? (
-                        <Cpu className="w-5 h-5 text-blue-600 shrink-0" />
+                        <Cpu className="w-5 h-5 text-blue-700 shrink-0" />
                       ) : (
                         <BatteryCharging className="w-5 h-5 text-green-600 shrink-0" />
                       )}

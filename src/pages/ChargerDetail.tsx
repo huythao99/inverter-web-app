@@ -37,6 +37,8 @@ import {
   updateChargerDevice,
 } from '../services/api';
 import type { ChargerLatest } from '../types';
+import { TypeChips } from '../components/ui/TypeChips';
+import { DeviceKindTile } from '../components/ui/DeviceKindIcon';
 import { ChargerEnergyFlow } from '../components/ChargerEnergyFlow';
 
 type TabType = 'overview' | 'settings' | 'history';
@@ -215,11 +217,13 @@ export function ChargerDetail({ publicToken, publicDeviceId }: ChargerDetailProp
           {!isPublic && (
             <Link
               to="/"
-              className="p-2 hover:bg-white/50 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Quay lại"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white transition-colors hover:bg-gray-50"
             >
               <ArrowLeft className="w-5 h-5 text-gray-700" />
             </Link>
           )}
+          <DeviceKindTile kind="charger" />
           <div className="flex-1 min-w-0">
             {isEditingName && isOwner ? (
               <div className="flex items-center space-x-2">
@@ -265,7 +269,7 @@ export function ChargerDetail({ publicToken, publicDeviceId }: ChargerDetailProp
           {isOwner && (
             <button
               onClick={() => setShowShare(true)}
-              className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-600 flex-shrink-0"
+              className="p-2 hover:bg-blue-100 rounded-lg transition-colors text-blue-700 flex-shrink-0"
               title="Chia sẻ cho người khác xem (mời qua email hoặc tạo link)"
               aria-label="Chia sẻ"
           >
@@ -313,27 +317,15 @@ export function ChargerDetail({ publicToken, publicDeviceId }: ChargerDetailProp
         )}
 
         {/* Tabs */}
-        <div className="border-b border-gray-200">
-          <nav className="flex space-x-4 overflow-x-auto scrollbar-none">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex items-center space-x-2 py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex-shrink-0 ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+        <TypeChips
+          label="Mục của thiết bị"
+          items={tabs.map((t) => ({ id: t.id as TabType, label: t.label, icon: <t.icon className="h-4 w-4" /> }))}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
 
         {/* Tab Content */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 sm:p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
           {activeTab === 'overview' && (
             <ChargerOverviewTab
               online={isDeviceOnline}
@@ -467,7 +459,7 @@ export function ChargerOverviewTab({
       <ChargerEnergyFlow latest={latest} online={online} />
 
       {/* Trạng thái */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 space-y-3">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
         <p className="text-sm font-semibold text-gray-700">Trạng thái</p>
         <div className="space-y-2">
           <InfoRow label="Trạng thái chạy" value={latest.st || '---'} />
@@ -488,7 +480,7 @@ export function ChargerOverviewTab({
       </div>
 
       {/* PV (đầu vào solar) */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 space-y-3">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
         <div className="flex items-center space-x-2">
           <Sun className="w-5 h-5 text-yellow-500" />
           <p className="text-sm font-semibold text-gray-700">Đầu vào PV</p>
@@ -501,7 +493,7 @@ export function ChargerOverviewTab({
       </div>
 
       {/* Ắc quy / sạc */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 space-y-3">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
         <div className="flex items-center space-x-2">
           <BatteryCharging className="w-5 h-5 text-green-600" />
           <p className="text-sm font-semibold text-gray-700">Ắc quy / Sạc</p>
@@ -518,7 +510,7 @@ export function ChargerOverviewTab({
       </div>
 
       {/* Cấu hình đang áp dụng ($CFG) */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 space-y-3">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
         <p className="text-sm font-semibold text-gray-700">
           Cấu hình đang áp dụng
         </p>
@@ -532,7 +524,7 @@ export function ChargerOverviewTab({
       </div>
 
       {/* Nhiệt độ + thông tin thiết bị */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 space-y-3">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
         <div className="flex items-center justify-center space-x-2">
           <Thermometer className="w-5 h-5 text-orange-500" />
           <p className="text-sm font-medium text-orange-600">
@@ -756,7 +748,7 @@ export function ChargerSettingsTab({
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="p-2 bg-blue-100 rounded-lg">
-                <Activity className="w-5 h-5 text-blue-600" />
+                <Activity className="w-5 h-5 text-blue-700" />
               </div>
               <span className="text-sm font-medium text-gray-700">
                 Dòng sạc (IBAT)

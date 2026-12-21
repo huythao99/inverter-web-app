@@ -430,7 +430,7 @@ export function AdvancedDialog({ deviceId, onClose }: { deviceId: string; onClos
       title={
         <>
           <span className="flex items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-blue-600 shrink-0" />
+            <SlidersHorizontal className="w-5 h-5 text-blue-700 shrink-0" />
             Cài đặt nâng cao
           </span>
           <span className="block text-sm font-normal text-gray-500 mt-0.5 truncate">{deviceId}</span>

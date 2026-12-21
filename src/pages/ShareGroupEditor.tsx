@@ -185,7 +185,7 @@ export function ShareGroupEditor() {
                           checked={on}
                           disabled={!!busy && !on}
                           onChange={() => toggleDevice(id)}
-                          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
+                          className="h-4 w-4 rounded border-gray-300 text-blue-700 focus:ring-blue-500 disabled:opacity-40"
                           aria-label={`Chọn ${d.deviceName || id}`}
                         />
                         <div className="min-w-0 flex-1">

@@ -17,7 +17,7 @@ export function LoadingSpinner({
 
   return (
     <Loader2
-      className={`animate-spin text-blue-600 ${sizeClasses[size]} ${className}`}
+      className={`animate-spin text-blue-700 ${sizeClasses[size]} ${className}`}
     />
   );
 }

@@ -161,7 +161,7 @@ export function EnergyOverview() {
         ) : o.devices.length === 0 ? (
           <div className="rounded-xl bg-white border border-gray-200 py-14 text-center text-sm text-gray-500">
             Bạn chưa có thiết bị hoà lưới nào.{' '}
-            <Link to="/add-device" className="text-blue-600 font-medium hover:underline">
+            <Link to="/add-device" className="text-blue-700 font-medium hover:underline">
               Thêm thiết bị
             </Link>
           </div>

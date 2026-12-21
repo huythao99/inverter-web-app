@@ -66,7 +66,7 @@ export function ModeCard({
       trailing={
         <>
           {pending && <PendingBadge />}
-          <button type="button" onClick={onPick} className="text-sm font-semibold text-blue-600 hover:text-blue-700 px-2 py-1">
+          <button type="button" onClick={onPick} className="text-sm font-semibold text-blue-700 hover:text-blue-700 px-2 py-1">
             Đổi
           </button>
         </>
@@ -78,7 +78,7 @@ export function ModeCard({
         onClick={onPick}
         className="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-1 -m-1 text-left hover:bg-blue-50/50"
       >
-        <span className="p-2 rounded-xl bg-blue-50 text-blue-600 shrink-0">
+        <span className="p-2 rounded-xl bg-blue-50 text-blue-700 shrink-0">
           <Icon className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">
@@ -157,7 +157,7 @@ function ModeOption({
         selected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'
       }`}
     >
-      <Icon className={`w-5 h-5 shrink-0 ${selected ? 'text-blue-600' : 'text-gray-400'}`} />
+      <Icon className={`w-5 h-5 shrink-0 ${selected ? 'text-blue-700' : 'text-gray-400'}`} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           <span className={`text-sm font-semibold ${selected ? 'text-blue-700' : 'text-gray-900'}`}>{m.label}</span>
@@ -166,7 +166,7 @@ function ModeOption({
         <span className="block text-xs text-gray-500 mt-0.5">{m.desc}</span>
         {blocked && <span className="block text-xs font-semibold text-amber-700 mt-0.5">{blocked}</span>}
       </span>
-      {selected && <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />}
+      {selected && <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0" />}
     </button>
   );
 }

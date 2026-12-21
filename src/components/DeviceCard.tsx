@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Cpu, ChevronRight, Wifi, BatteryCharging, Shuffle } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { Device, ChargerDevice } from '../types';
 import type { OnlineState } from '../hooks/useDevicesOnline';
+import { DeviceKindTile, KIND_TONE } from './ui/DeviceKindIcon';
 
 interface DeviceCardProps {
   device: Device | ChargerDevice;
@@ -10,86 +11,62 @@ interface DeviceCardProps {
   online?: OnlineState;
 }
 
-const ONLINE_BADGE: Record<OnlineState, { label: string; dot: string; text: string }> = {
-  online: { label: 'Online', dot: 'bg-green-500', text: 'text-green-700' },
-  offline: { label: 'Offline', dot: 'bg-red-500', text: 'text-red-600' },
-  checking: { label: 'Đang kiểm tra', dot: 'bg-gray-300 animate-pulse', text: 'text-gray-500' },
+const ONLINE_BADGE: Record<OnlineState, { label: string; dot: string; text: string; bg: string }> = {
+  online: { label: 'Trực tuyến', dot: 'bg-green-500', text: 'text-green-700', bg: 'bg-green-50' },
+  offline: { label: 'Mất kết nối', dot: 'bg-red-500', text: 'text-red-700', bg: 'bg-red-50' },
+  checking: { label: 'Đang kiểm tra', dot: 'bg-gray-300 animate-pulse', text: 'text-gray-600', bg: 'bg-gray-100' },
 };
 
 export function DeviceCard({ device, variant = 'inverter', online }: DeviceCardProps) {
-  const isCharger = variant === 'charger';
-  const isHybrid = variant === 'hybrid';
-  const to = isCharger
-    ? `/chargers/${device.deviceId}`
-    : isHybrid
-      ? `/hybrids/${device.deviceId}`
-      : `/devices/${device.deviceId}`;
-  const Icon = isCharger ? BatteryCharging : isHybrid ? Shuffle : Cpu;
-  const iconBg = isCharger ? 'bg-green-50' : isHybrid ? 'bg-purple-50' : 'bg-blue-50';
-  const iconFg = isCharger ? 'text-green-600' : isHybrid ? 'text-purple-600' : 'text-blue-600';
+  const to =
+    variant === 'charger'
+      ? `/chargers/${device.deviceId}`
+      : variant === 'hybrid'
+        ? `/hybrids/${device.deviceId}`
+        : `/devices/${device.deviceId}`;
+  const name = device.deviceName?.trim();
 
   return (
     <Link
       to={to}
-      className="block min-w-0 bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md hover:border-blue-300 transition-all"
+      className="group block min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-300 sm:p-5"
     >
-      <div className="p-4 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            <div className={`shrink-0 p-3 rounded-lg ${iconBg}`}>
-              <Icon className={`w-6 h-6 ${iconFg}`} />
-            </div>
-            <div className="min-w-0">
-              <h3
-                className={`text-base sm:text-lg font-semibold break-words line-clamp-2 ${
-                  device.deviceName?.trim() ? 'text-gray-900' : 'text-gray-400 italic'
-                }`}
-                title={device.deviceName?.trim() || undefined}
-              >
-                {device.deviceName?.trim() || 'Chưa đặt tên'}
-              </h3>
-              <p className="text-sm text-gray-500 flex items-start mt-1 min-w-0">
-                <Wifi className="w-4 h-4 mr-1 mt-0.5 shrink-0" />
-                <span className="break-all">{device.deviceId}</span>
-              </p>
-              {online && (
-                <span
-                  className={`mt-1.5 inline-flex items-center whitespace-nowrap text-xs font-semibold ${ONLINE_BADGE[online].text}`}
-                >
-                  <span className={`w-2 h-2 rounded-full mr-1.5 ${ONLINE_BADGE[online].dot}`} />
-                  {ONLINE_BADGE[online].label}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center shrink-0 pt-1">
-            <ChevronRight className="w-5 h-5 text-gray-400 shrink-0" />
-          </div>
+      <div className="flex items-center gap-3">
+        <DeviceKindTile kind={variant} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h3
+            className={`truncate text-base font-semibold ${name ? 'text-gray-900' : 'italic text-gray-400'}`}
+            title={name || undefined}
+          >
+            {name || 'Chưa đặt tên'}
+          </h3>
+          <p className="truncate text-sm text-gray-500">{device.deviceId}</p>
         </div>
-
-        <div className="mt-4 pt-4 border-t border-gray-100">
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0">Loại</span>
-            <span className="font-medium text-gray-900 text-right truncate">
-              {isCharger ? 'Bộ sạc' : isHybrid ? 'Hybrid' : 'Inverter'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3 text-sm mt-2">
-            <span className="text-gray-500 shrink-0">Phiên bản</span>
-            <span className="font-medium text-gray-900 text-right truncate">
-              {device.firmwareVersion || 'Không xác định'}
-            </span>
-          </div>
-          {device.updatedAt && (
-            <div className="flex items-center justify-between gap-3 text-sm mt-2">
-              <span className="text-gray-500 shrink-0">Cập nhật lần cuối</span>
-              <span className="text-gray-700 text-right">
-                {new Date(device.updatedAt).toLocaleString('vi-VN')}
-              </span>
-            </div>
-          )}
-        </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-gray-400 transition-colors group-hover:text-blue-500" />
       </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {online && (
+          <span
+            className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold ${ONLINE_BADGE[online].bg} ${ONLINE_BADGE[online].text}`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${ONLINE_BADGE[online].dot}`} />
+            {ONLINE_BADGE[online].label}
+          </span>
+        )}
+        <span className="inline-flex h-6 items-center rounded-md bg-gray-100 px-2 text-xs font-semibold text-gray-600">
+          {KIND_TONE[variant].label}
+        </span>
+        <span className="inline-flex h-6 items-center rounded-md bg-gray-100 px-2 text-xs font-semibold text-gray-600">
+          FW {device.firmwareVersion || '—'}
+        </span>
+      </div>
+
+      {device.updatedAt && (
+        <p className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
+          Cập nhật {new Date(device.updatedAt).toLocaleString('vi-VN')}
+        </p>
+      )}
     </Link>
   );
 }

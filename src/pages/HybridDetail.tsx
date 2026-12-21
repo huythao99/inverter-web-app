@@ -27,6 +27,8 @@ import {
   updateHybridDevice,
 } from '../services/api';
 import type { HybridCommand } from '../types';
+import { TypeChips } from '../components/ui/TypeChips';
+import { DeviceKindTile } from '../components/ui/DeviceKindIcon';
 import { ChargerStatusIndicator } from './ChargerDetail';
 
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -164,9 +166,10 @@ export function HybridDetail() {
       </div>
       <div className="relative z-10 max-w-2xl mx-auto space-y-3 pb-8">
         <div className="flex items-center space-x-3">
-          <Link to="/" className="p-2 hover:bg-white/50 rounded-lg transition-colors flex-shrink-0">
+          <Link to="/" aria-label="Quay lại" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white transition-colors hover:bg-gray-50">
             <ArrowLeft className="w-5 h-5 text-gray-700" />
           </Link>
+          <DeviceKindTile kind="hybrid" />
           <div className="flex-1 min-w-0">
             {isEditingName && isOwner ? (
               <div className="flex items-center space-x-2">
@@ -218,24 +221,12 @@ export function HybridDetail() {
           )}
         </div>
 
-        <div className="border-b border-gray-200">
-          <nav className="flex space-x-4 overflow-x-auto scrollbar-none">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-3 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex-shrink-0 ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+        <TypeChips
+          label="Mục của thiết bị"
+          items={tabs.map((t) => ({ id: t.id, label: t.label, icon: <t.icon className="h-4 w-4" /> }))}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
 
         {activeTab === 'overview' && (
           <div className="space-y-3">
@@ -308,7 +299,7 @@ export function HybridDetail() {
         )}
 
         {activeTab === 'history' && deviceId && (
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 sm:p-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
             <ActivityLog deviceId={deviceId} kind="hybrid" />
           </div>
         )}

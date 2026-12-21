@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Sun, Mail, Lock, User, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, User, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SupportBanner } from '../components/SupportBanner';
@@ -164,17 +164,15 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-yellow-50">
+    <div className="min-h-screen flex flex-col bg-canvas" style={{ backgroundImage: 'radial-gradient(circle at 85% 0%, rgba(255,197,49,0.22), transparent 32%), linear-gradient(180deg, #DCEEFF 0%, #F4F5F7 55%)' }}>
       <SupportBanner />
 
       <div className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
       <div className="max-w-md w-full">
-        <div className="bg-white rounded-2xl shadow-xl p-5 sm:p-8">
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
           {/* Logo */}
           <div className="flex flex-col items-center mb-6">
-            <div className="p-3 sm:p-4 bg-yellow-100 rounded-full mb-3 sm:mb-4">
-              <Sun className="w-10 h-10 sm:w-12 sm:h-12 text-yellow-500" />
-            </div>
+            <img src="/app/logo.svg" alt="" className="mb-3 h-16 w-16 sm:mb-4 sm:h-20 sm:w-20" />
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
               Giabao Inverter
             </h1>
@@ -223,7 +221,7 @@ export function Login() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       placeholder="Nhập email của bạn"
                       required
                     />
@@ -240,7 +238,7 @@ export function Login() {
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       placeholder="Nhập mật khẩu"
                       autoComplete="current-password"
                       required
@@ -252,7 +250,7 @@ export function Login() {
                   <button
                     type="button"
                     onClick={() => switchMode('forgot-password')}
-                    className="text-sm text-blue-600 hover:text-blue-800"
+                    className="text-sm text-blue-700 hover:text-blue-800"
                   >
                     Quên mật khẩu?
                   </button>
@@ -261,7 +259,7 @@ export function Login() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
+                  className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" className="text-white" /> : 'Đăng nhập'}
                 </button>
@@ -308,7 +306,7 @@ export function Login() {
                 Chưa có tài khoản?{' '}
                 <button
                   onClick={() => switchMode('register')}
-                  className="text-blue-600 hover:text-blue-800 font-medium"
+                  className="text-blue-700 hover:text-blue-800 font-medium"
                 >
                   Đăng ký
                 </button>
@@ -330,7 +328,7 @@ export function Login() {
                       type="text"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       placeholder="Nhập tên của bạn"
                       autoComplete="name"
                     />
@@ -348,7 +346,7 @@ export function Login() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       placeholder="Nhập email của bạn"
                       required
                     />
@@ -365,7 +363,7 @@ export function Login() {
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       placeholder="Tạo mật khẩu"
                       autoComplete="new-password"
                       required
@@ -383,7 +381,7 @@ export function Login() {
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                       placeholder="Nhập lại mật khẩu"
                       autoComplete="new-password"
                       required
@@ -394,7 +392,7 @@ export function Login() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
+                  className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" className="text-white" /> : 'Tạo tài khoản'}
                 </button>
@@ -452,7 +450,7 @@ export function Login() {
                       autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                     placeholder="Nhập email của bạn"
                     required
                   />
@@ -462,7 +460,7 @@ export function Login() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
+                className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
               >
                 {isSubmitting ? <LoadingSpinner size="sm" className="text-white" /> : 'Gửi liên kết đặt lại'}
               </button>

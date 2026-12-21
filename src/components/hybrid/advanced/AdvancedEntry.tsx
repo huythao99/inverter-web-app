@@ -24,7 +24,7 @@ export function HybridAdvancedSection({ deviceId, online }: { deviceId: string; 
         disabled={disabled}
         className={`${CARD} w-full flex items-center gap-3 p-4 text-left transition-colors hover:bg-white disabled:opacity-60`}
       >
-        <span className="p-2 rounded-lg bg-blue-50 text-blue-600 shrink-0">
+        <span className="p-2 rounded-lg bg-blue-50 text-blue-700 shrink-0">
           <SlidersHorizontal className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">

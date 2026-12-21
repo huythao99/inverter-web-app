@@ -40,10 +40,22 @@ const GLYPH: Record<Tone, ReactNode> = {
   ),
 };
 
+/** Ô vị trí: trái (L), phải trên (R1), phải dưới (R2), lõi (HUB). */
+type Slot = 'L' | 'R1' | 'R2' | 'HUB';
 interface Node {
+  slot: Exclude<Slot, 'HUB'>;
   tone: Tone;
   label: string;
   value: string;
+}
+/** Đường nối kèm hướng điện (from → to). Số cả ngày nên chỉ vẽ tĩnh, không chạy chấm. */
+interface Link {
+  from: Slot;
+  to: Slot;
+  tone: Tone;
+  active: boolean;
+  /** false = điện chạy cả hai chiều trong ngày: không vẽ mũi tên. */
+  arrow?: boolean;
 }
 
 const kwh = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
@@ -80,59 +92,89 @@ function NodeView({ n }: { n: Node }) {
 
 // Bố cục cố định 320 px (vừa màn điện thoại): cột nút rộng 80, lõi 96 ở giữa.
 const W = 320;
+const H = 240;
 const NODE_ICON = 48; // đường kính biểu tượng nút
 const NODE_H = 92; // biểu tượng + giá trị + nhãn
 const HUB_R = 48;
 
-/** Đường cong nối từ mép biểu tượng nút tới mép lõi, chấm chạy khi có máy trực tuyến. */
-function Links({ left, right, live, h }: { left: Node[]; right: Node[]; live: boolean; h: number }) {
-  const iconY = (n: number) =>
-    n === 1 ? [(h - NODE_H) / 2 + NODE_ICON / 2] : [NODE_ICON / 2, h - NODE_H + NODE_ICON / 2];
-  const hubY = h / 2;
-  const curve = (x1: number, y1: number, x2: number, y2: number) =>
-    `M${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
-  const line = (key: string, d: string, tone: Tone) => (
-    <path
-      key={key}
-      d={d}
-      fill="none"
-      stroke={live ? TONE[tone].line : '#D5DAE1'}
-      strokeWidth={2.5}
-      strokeLinecap="round"
-      strokeDasharray="2 8"
-      className={live ? 'flow-dots' : ''}
-    />
-  );
+const CX: Record<Slot, number> = { L: 40, R1: W - 40, R2: W - 40, HUB: W / 2 };
+const CY: Record<Slot, number> = {
+  L: (H - NODE_H) / 2 + NODE_ICON / 2,
+  R1: NODE_ICON / 2,
+  R2: H - NODE_H + NODE_ICON / 2,
+  HUB: H / 2,
+};
+const rad = (s: Slot) => (s === 'HUB' ? HUB_R : NODE_ICON / 2);
+
+/** Đường từ mép ô a tới mép ô b, có mũi tên ở đầu b cho biết hướng điện. */
+function pathOf(a: Slot, b: Slot) {
+  if (Math.abs(CX[a] - CX[b]) < 1) {
+    const down = CY[b] > CY[a];
+    const y1 = CY[a] + (down ? NODE_H - NODE_ICON / 2 + 2 : -rad(a));
+    const y2 = CY[b] + (down ? -rad(b) - 4 : NODE_H - NODE_ICON / 2 + 6);
+    return `M${CX[a]} ${y1} L${CX[b]} ${y2}`;
+  }
+  const sx = CX[b] > CX[a] ? 1 : -1;
+  const x1 = CX[a] + sx * rad(a);
+  const x2 = CX[b] - sx * (rad(b) + 4);
+  const mx = (x1 + x2) / 2;
+  return `M${x1} ${CY[a]} C ${mx} ${CY[a]}, ${mx} ${CY[b]}, ${x2} ${CY[b]}`;
+}
+
+function Links({ links }: { links: Link[] }) {
   return (
     <svg
       width={W}
-      height={h}
-      viewBox={`0 0 ${W} ${h}`}
+      height={H}
+      viewBox={`0 0 ${W} ${H}`}
       className="pointer-events-none absolute inset-0"
       aria-hidden="true"
     >
-      {left.map((n, i) => line(`l${i}`, curve(40 + NODE_ICON / 2, iconY(left.length)[i], W / 2 - HUB_R, hubY), n.tone))}
-      {right.map((n, i) =>
-        line(`r${i}`, curve(W / 2 + HUB_R, hubY, W - 40 - NODE_ICON / 2, iconY(right.length)[i]), n.tone)
-      )}
+      <defs>
+        {(Object.keys(TONE) as Tone[]).map((t) => (
+          <marker
+            key={t}
+            id={`ov-arrow-${t}`}
+            viewBox="0 0 10 10"
+            refX="5"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0 L10 5 L0 10 z" fill={TONE[t].line} />
+          </marker>
+        ))}
+      </defs>
+      {links.map((l, i) => (
+        <path
+          key={i}
+          d={pathOf(l.from, l.to)}
+          fill="none"
+          stroke={l.active ? TONE[l.tone].line : '#D5DAE1'}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeDasharray="2 8"
+          markerEnd={l.active && l.arrow !== false ? `url(#ov-arrow-${l.tone})` : undefined}
+        />
+      ))}
     </svg>
   );
 }
 
-function Flow({ left, right, online, total }: { left: Node[]; right: Node[]; online: number; total: number }) {
+function Flow({ nodes, links, online, total }: { nodes: Node[]; links: Link[]; online: number; total: number }) {
   const live = online > 0;
-  const h = left.length > 1 || right.length > 1 ? 240 : 144;
-  const col = (ns: Node[]) => (
-    <div className={`relative z-10 flex h-full w-20 flex-col ${ns.length > 1 ? 'justify-between' : 'justify-center'}`}>
-      {ns.map((n) => (
-        <NodeView key={n.label} n={n} />
-      ))}
-    </div>
-  );
+  const at = (slot: Slot) => nodes.find((n) => n.slot === slot);
+  const L = at('L');
+  const R1 = at('R1');
+  const R2 = at('R2');
   return (
-    <div className="relative mx-auto flex items-center justify-between" style={{ width: W, height: h }}>
-      <Links left={left} right={right} live={live} h={h} />
-      {col(left)}
+    <div
+      className="relative mx-auto flex items-center justify-between"
+      style={{ width: W, height: nodes.length ? H : 144 }}
+    >
+      {nodes.length > 0 && <Links links={links} />}
+      <div className="relative z-10 flex h-full w-20 flex-col justify-center">{L && <NodeView n={L} />}</div>
       <div
         className={`relative z-10 flex h-24 w-24 flex-col items-center justify-center rounded-full text-white ${live ? 'hub-pulse' : ''}`}
         style={{
@@ -145,7 +187,10 @@ function Flow({ left, right, online, total }: { left: Node[]; right: Node[]; onl
         </span>
         <span className="mt-1 text-[11px] opacity-90">máy chạy</span>
       </div>
-      {col(right)}
+      <div className="relative z-10 flex h-full w-20 flex-col justify-between">
+        {R1 && <NodeView n={R1} />}
+        {R2 && <NodeView n={R2} />}
+      </div>
     </div>
   );
 }
@@ -179,17 +224,24 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
     })),
   });
 
-  let left: Node[] = [];
-  let right: Node[] = [];
+  let nodes: Node[] = [];
+  let links: Link[] = [];
   let stats: { label: string; value: string; unit?: string }[] = [];
   let link: { to: string; label: string } | null = null;
 
   if (kind === 'inverter') {
     const o = inv.data;
-    left = [{ tone: 'battery', label: 'Xả hôm nay', value: o ? `${kwh(o.today.generatedKwh)} kWh` : '—' }];
-    right = [
-      { tone: 'grid', label: 'Lấy lưới', value: o ? `${kwh(o.today.gridKwh)} kWh` : '—' },
-      { tone: 'home', label: 'Tiêu thụ', value: o ? `${kwh(o.today.consumptionKwh)} kWh` : '—' },
+    // Hoà lưới: Pin → Biến tần → Nhà, Lưới → Nhà (máy không sạc pin, số cả ngày).
+    nodes = [
+      { slot: 'L', tone: 'battery', label: 'Xả hôm nay', value: o ? `${kwh(o.today.generatedKwh)} kWh` : '—' },
+      { slot: 'R1', tone: 'home', label: 'Tiêu thụ', value: o ? `${kwh(o.today.consumptionKwh)} kWh` : '—' },
+      { slot: 'R2', tone: 'grid', label: 'Lấy lưới', value: o ? `${kwh(o.today.gridKwh)} kWh` : '—' },
+    ];
+    const gen = (o?.today.generatedKwh ?? 0) > 0;
+    links = [
+      { from: 'L', to: 'HUB', tone: 'battery', active: gen },
+      { from: 'HUB', to: 'R1', tone: 'home', active: gen },
+      { from: 'R2', to: 'R1', tone: 'grid', active: (o?.today.gridKwh ?? 0) > 0 },
     ];
     stats = [
       { label: 'Xả tháng này', value: o ? kwh(o.month.generatedKwh) : '—', unit: 'kWh' },
@@ -209,13 +261,19 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
       sum.eexp += q.data.today.eexp;
     }
     const v = (wh: number) => (ok ? `${kwh(wh / 1000)} kWh` : '—');
-    left = [
-      { tone: 'battery', label: 'Xả pin', value: v(sum.edis) },
-      { tone: 'solar', label: 'Sạc pin', value: v(sum.echg) },
+    // Hybrid: Pin ↔ Biến tần ↔ Lưới, Biến tần → Tải. Trong ngày pin vừa xả vừa sạc,
+    // lưới vừa lấy vừa đẩy, nên mỗi nút ghi cả hai chiều và đường nối không có mũi tên.
+    // Tải ≈ xả + lấy lưới − sạc − đẩy lưới (bỏ qua hao hụt).
+    const load = Math.max(0, sum.edis + sum.eimp - sum.echg - sum.eexp);
+    nodes = [
+      { slot: 'L', tone: 'battery', label: ok ? `Xả · sạc ${kwh(sum.echg / 1000)}` : 'Pin', value: v(sum.edis) },
+      { slot: 'R1', tone: 'grid', label: ok ? `Lấy · đẩy ${kwh(sum.eexp / 1000)}` : 'Lưới', value: v(sum.eimp) },
+      { slot: 'R2', tone: 'home', label: 'Tải (ước tính)', value: v(load) },
     ];
-    right = [
-      { tone: 'grid', label: 'Lấy lưới', value: v(sum.eimp) },
-      { tone: 'grid', label: 'Đẩy lưới', value: v(sum.eexp) },
+    links = [
+      { from: 'L', to: 'HUB', tone: 'battery', active: sum.edis + sum.echg > 0, arrow: false },
+      { from: 'R1', to: 'HUB', tone: 'grid', active: sum.eimp + sum.eexp > 0, arrow: false },
+      { from: 'HUB', to: 'R2', tone: 'home', active: load > 0 },
     ];
   } else {
     stats = [
@@ -257,11 +315,11 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
 
       {kind !== 'charger' ? (
         <div className="mt-4">
-          <Flow left={left} right={right} online={online} total={total} />
+          <Flow nodes={nodes} links={links} online={online} total={total} />
         </div>
       ) : (
         <div className="mt-4 flex justify-center">
-          <Flow left={[]} right={[]} online={online} total={total} />
+          <Flow nodes={[]} links={[]} online={online} total={total} />
         </div>
       )}
 

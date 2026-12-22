@@ -30,39 +30,59 @@ export const kwh = (wh?: number) =>
 /** Dưới mức này (W) coi như không có dòng: "Nghỉ", mũi tên đứng yên. */
 export const ACTIVE_W = 10;
 
+/**
+ * Áp lưới dưới mức này là không có điện lưới, số W đo được chỉ là nhiễu. Mốc
+ * của app, giao thức không có. GRID=0 một mình chưa đủ để nói mất lưới: nó chỉ
+ * là áp / tần số ngoài khoảng cho phép hoà.
+ */
+const LOST_V = 50;
+
+/** Relay lưới đang mở, máy tự phát. */
+const ISLAND_IST = ['OFFGRID', 'SYNC', 'CLOSING'];
+
 export interface HybridFlow {
   pinv?: number; // + xả pin / − sạc pin
-  pgrid?: number; // + lấy lưới / − đẩy lưới
+  pgrid?: number; // + lấy lưới / − đẩy lưới (0 khi không có lưới)
   load?: number; // tải trong nhà, ≥ 0
   gridOk: boolean;
+  /** Điện lưới đang đi vào / ra biến tần. */
+  gridActive: boolean;
   batteryState: string;
   gridState: string;
 }
 
 /**
- * Luồng năng lượng từ $TLM. Nhà = PINV + PGRID (giao thức mục 6, chỉ đúng
- * khi CT lắp ngay sau công tơ). Cùng luật với app (HybridFlow.fromTlm).
+ * Luồng năng lượng từ $TLM. Giao thức mục 11: Nhà = PINV + PGRID (chỉ đúng khi
+ * CT lắp ngay sau công tơ); chạy độc lập thì Nhà = PINV. Cùng luật với app
+ * (HybridFlow.fromTlm) và CMS (hybrid-flow.ts).
  */
 export function hybridFlow(t: HinvlfFrame = {}): HybridFlow {
   const pinv = num(t.PINV);
-  const pgrid = num(t.PGRID);
+  const raw = num(t.PGRID);
   const gridOk = t.GRID === '1';
+  const lost = t.GRID === '0' && (num(t.VGRID) ?? 0) < LOST_V;
+  const island = ISLAND_IST.includes((t.IST ?? '').trim());
+  const pgrid = lost && raw !== undefined ? 0 : raw;
+  const p = pgrid ?? 0;
   return {
     pinv,
     pgrid,
     gridOk,
-    load: pinv !== undefined ? Math.max(0, pinv + (pgrid ?? 0)) : undefined,
+    gridActive: !island && !lost && Math.abs(p) >= ACTIVE_W,
+    load: pinv !== undefined ? Math.max(0, pinv + (island ? 0 : p)) : undefined,
     batteryState:
       pinv === undefined ? '' : pinv >= ACTIVE_W ? 'Đang xả' : pinv <= -ACTIVE_W ? 'Đang sạc' : 'Nghỉ',
     gridState:
       pgrid === undefined
         ? ''
-        : pgrid >= ACTIVE_W
-          ? 'Đang lấy lưới'
-          : pgrid <= -ACTIVE_W
-            ? 'Đang đẩy lưới'
-            : gridOk
-              ? 'Có lưới'
-              : 'Không có lưới',
+        : lost
+          ? 'Không có lưới'
+          : island && !gridOk
+            ? 'Ngoài ngưỡng'
+            : p >= ACTIVE_W
+              ? 'Đang lấy lưới'
+              : p <= -ACTIVE_W
+                ? 'Đang đẩy lưới'
+                : 'Lưới chờ',
   };
 }

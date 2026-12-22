@@ -13,7 +13,7 @@ const gridIcon = asset('assets/icons/icon_electricity.svg');
 // "Luồng năng lượng" của hybrid, cùng vị trí với hoà lưới: Pin ở trên, hàng dưới
 // Lưới ⇄ Inverter → Nhà.
 // PINV: + xả pin, − sạc pin. PGRID (qua CT): + lấy lưới, − đẩy lưới.
-// Tải trong nhà ≈ PINV + PGRID (không có CT thì PGRID ≈ 0).
+// Tải trong nhà ≈ PINV + PGRID (không có CT thì PGRID ≈ 0); chạy độc lập thì = PINV.
 
 function Link({ watts, reverse, color }: { watts: number; reverse: boolean; color: string }) {
   const active = Math.abs(watts) >= ACTIVE_W;
@@ -138,7 +138,7 @@ export function HybridEnergyFlow({ latest, online }: { latest?: HybridLatest; on
             </span>
           </Node>
           {/* + lấy lưới: lưới → inverter; − đẩy lưới: inverter → lưới (ngược chiều) */}
-          <Link watts={pgrid ?? 0} reverse={(pgrid ?? 0) < 0} color="#10b981" />
+          <Link watts={flow.gridActive ? pgrid ?? 0 : 0} reverse={(pgrid ?? 0) < 0} color="#10b981" />
           <Node ring="border-orange-300" big>
             <img src={inverterIcon} alt="" className="w-6 h-6 sm:w-8 sm:h-8" />
             <InverterPower watts={pinv} />

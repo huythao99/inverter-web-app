@@ -4,21 +4,48 @@ import { ChevronRight } from 'lucide-react';
 import { getEnergyOverview, getHybridEnergy } from '../services/api';
 import { DeviceKindIcon, KIND_TONE, type DeviceKind } from './ui/DeviceKindIcon';
 import { EnergyFlow, StatTile, type FlowNode, type Glyph } from './ui/EnergyUi';
+import { useLiveTotals } from '../hooks/useLiveTotals';
+import type { OnlineState } from '../hooks/useDevicesOnline';
 
-// Thẻ tổng quan đầu trang Thiết bị, cùng sơ đồ với app. Khác app: đây là điện
-// năng cả ngày (kWh), không phải công suất tức thời, nên chấm không chạy.
-// Hoà lưới = /energy-overview, hybrid = tổng /hybrids/:id/energy của các máy.
+// Thẻ tổng quan đầu trang Thiết bị, giống DeviceOverviewCard của app: sơ đồ là
+// công suất tức thời cộng các máy đang trực tuyến cùng loại, các ô bên dưới là
+// điện năng (hoà lưới = /energy-overview, hybrid = tổng /hybrids/:id/energy).
 
 const kwh = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-const vnd = (v: number) => `${(v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tr đ`;
+const vnd = (v: number) =>
+  v >= 1e6
+    ? { value: (v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 }), unit: 'tr đ' }
+    : { value: Math.round(v).toLocaleString('vi-VN'), unit: 'đ' };
+
+/** "412 W", "1,9 kW" (fmtPower của app). */
+function power(w: number): string {
+  const a = Math.abs(w);
+  return a >= 1000 ? `${(a / 1000).toFixed(a >= 10000 ? 0 : 1).replace('.', ',')} kW` : `${Math.round(a)} W`;
+}
+
+/** Nhà = tổng hai số đang hiện, để cộng lại thấy khớp dù đã làm tròn. */
+function sumShown(total: number, a: number, b: number): number {
+  const s = Math.round(a) + Math.round(b);
+  return s >= 0 && Math.abs(s - total) <= 2 ? s : total;
+}
 
 function nowGmt7() {
   const d = new Date(Date.now() + 7 * 3600 * 1000);
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 };
 }
 
-export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; deviceIds: string[]; online: number }) {
+export function OverviewCard({
+  kind,
+  deviceIds,
+  online,
+}: {
+  kind: DeviceKind;
+  deviceIds: string[];
+  online: Record<string, OnlineState>;
+}) {
   const total = deviceIds.length;
+  const t = useLiveTotals(kind, deviceIds, online);
+  const live = t.online > 0;
   const now = nowGmt7();
 
   const inv = useQuery({
@@ -35,115 +62,122 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
     })),
   });
 
-  const running = `${online}/${total}`;
-  let left: FlowNode[] = [];
-  let right: FlowNode[] = [];
-  let hub: { glyph: Glyph; value: string; label: string } = { glyph: 'charger', value: running, label: 'máy chạy' };
-  let stats: { label: string; value: string; unit?: string }[] = [];
-  let link: { to: string; label: string } | null = null;
+  const running = `${t.online}/${total} máy chạy`;
+  let left: FlowNode[];
+  let right: FlowNode[];
+  let hub: { glyph: Glyph; value: string; label: string };
+  let stats: { label: string; value: string; unit?: string }[];
 
   if (kind === 'inverter') {
+    // Hoà lưới: pin xả qua biến tần vào đường điện nhà; lưới nối với nhà (lấy:
+    // lưới → nhà, đẩy: nhà → lưới). Vòng giữa là nhà dùng.
+    const exporting = t.grid <= -30;
+    hub = { glyph: 'home', value: power(t.home), label: `Nhà dùng\n${running}` };
+    left = [
+      {
+        kind: 'battery',
+        value: power(t.battery),
+        label: t.battery >= 10 ? 'Pin xả' : 'Pin nghỉ',
+        active: t.battery >= 10,
+        toHub: true,
+      },
+    ];
+    right = [
+      {
+        kind: 'grid',
+        value: power(t.grid),
+        label: exporting ? 'Đẩy lưới' : t.grid >= 30 ? 'Lấy lưới' : 'Lưới chờ',
+        active: Math.abs(t.grid) >= 30,
+        toHub: !exporting,
+      },
+    ];
     const o = inv.data;
-    const day = (v: number | undefined) => (v === undefined ? '—' : `${kwh(v)} kWh`);
-    // Hoà lưới: pin xả vào đường điện nhà, lưới bù phần thiếu. Vòng giữa = nhà dùng.
-    hub = {
-      glyph: 'home',
-      value: day(o?.today.consumptionKwh),
-      label: `Nhà dùng\n${running} máy chạy`,
-    };
-    left = [
-      {
-        kind: 'battery',
-        value: day(o?.today.generatedKwh),
-        label: 'Xả hôm nay',
-        active: (o?.today.generatedKwh ?? 0) > 0,
-        toHub: true,
-      },
-    ];
-    right = [
-      {
-        kind: 'grid',
-        value: day(o?.today.gridKwh),
-        label: 'Lấy lưới',
-        active: (o?.today.gridKwh ?? 0) > 0,
-        toHub: true,
-      },
-    ];
     stats = [
-      { label: 'Xả tháng này', value: o ? kwh(o.month.generatedKwh) : '—', unit: 'kWh' },
-      { label: 'Tự cung cấp', value: o ? `${Math.round(o.today.selfSufficiency)}%` : '—' },
-      { label: 'Tiết kiệm tháng', value: o ? vnd(o.month.savings) : '—' },
+      { label: 'Pin xả hôm nay', value: o ? kwh(o.today.generatedKwh) : '—', unit: 'kWh' },
+      { label: 'Tháng này', value: o ? kwh(o.month.generatedKwh) : '—', unit: 'kWh' },
+      { label: 'Tiết kiệm', ...(o ? vnd(o.month.savings) : { value: '—' }) },
     ];
-    link = { to: '/overview', label: 'Sản lượng' };
   } else if (kind === 'hybrid') {
-    const sum = { edis: 0, echg: 0, eimp: 0, eexp: 0 };
-    let ok = false;
-    for (const q of hyb) {
-      if (!q.data) continue;
-      ok = true;
-      sum.edis += q.data.today.edis;
-      sum.echg += q.data.today.echg;
-      sum.eimp += q.data.today.eimp;
-      sum.eexp += q.data.today.eexp;
-    }
-    const v = (wh: number) => (ok ? `${kwh(wh / 1000)} kWh` : '—');
-    // Trong ngày pin vừa xả vừa sạc, lưới vừa lấy vừa đẩy: mỗi nút ghi cả hai.
-    // Nhà ≈ xả + lấy lưới − sạc − đẩy lưới (bỏ qua hao hụt).
-    const load = Math.max(0, sum.edis + sum.eimp - sum.echg - sum.eexp);
-    // Vòng giữa = tổng nhà dùng, cùng nghĩa với thẻ hoà lưới.
-    hub = { glyph: 'home', value: v(load), label: `Nhà · ước tính\n${running} máy chạy` };
+    // Hybrid: vòng giữa là tổng công suất qua biến tần, nhà ở bên phải.
+    const exporting = t.grid < -10;
+    hub = { glyph: 'hybrid', value: power(t.hub), label: running };
     left = [
       {
         kind: 'battery',
-        value: v(sum.edis),
-        label: 'Pin xả',
-        detail: `Sạc ${v(sum.echg)}`,
-        active: sum.edis + sum.echg > 0,
-        toHub: true,
+        value: power(t.battery),
+        label: t.battery <= -10 ? 'Pin sạc' : t.battery >= 10 ? 'Pin xả' : 'Pin nghỉ',
+        active: Math.abs(t.battery) >= 10,
+        toHub: t.battery >= 0,
+      },
+      {
+        kind: 'grid',
+        value: power(t.grid),
+        label: exporting ? 'Đẩy lưới' : t.grid >= 10 ? 'Lấy lưới' : 'Lưới chờ',
+        active: Math.abs(t.grid) >= 10,
+        toHub: !exporting,
       },
     ];
     right = [
       {
-        kind: 'grid',
-        value: v(sum.eimp),
-        label: 'Lấy lưới',
-        detail: `Đẩy ${v(sum.eexp)}`,
-        active: sum.eimp + sum.eexp > 0,
-        toHub: true,
+        kind: 'home',
+        value: power(sumShown(t.home, t.battery, t.grid)),
+        label: 'Nhà dùng',
+        active: t.home >= 10,
+        toHub: false,
       },
+    ];
+    const days = hyb.flatMap((q) => (q.data ? [q.data.today] : []));
+    const day = (k: 'edis' | 'eimp' | 'eexp') => (days.length ? kwh(days.reduce((s, d) => s + d[k], 0) / 1000) : '—');
+    stats = [
+      { label: 'Pin xả hôm nay', value: day('edis'), unit: 'kWh' },
+      { label: 'Lấy lưới hôm nay', value: day('eimp'), unit: 'kWh' },
+      { label: 'Đẩy lưới hôm nay', value: day('eexp'), unit: 'kWh' },
     ];
   } else {
+    const volt = t.volt === undefined ? '—' : t.volt.toFixed(1).replace('.', ',');
+    hub = { glyph: 'charger', value: power(t.hub), label: `${t.online}/${total} máy sạc` };
+    left = [{ kind: 'solar', value: power(t.solar), label: 'Tấm pin', active: t.solar >= 5, toHub: true }];
+    right = [
+      {
+        kind: 'battery',
+        value: t.volt === undefined ? power(t.hub) : `${volt} V`,
+        label: 'Ắc quy',
+        active: t.hub >= 5,
+        toHub: false,
+      },
+    ];
     stats = [
-      { label: 'Trực tuyến', value: String(online), unit: `/ ${total} máy` },
-      { label: 'Mất kết nối', value: String(Math.max(0, total - online)), unit: 'máy' },
+      { label: 'Tấm pin', value: String(Math.round(t.solar)), unit: 'W' },
+      { label: 'Sạc vào', value: String(Math.round(t.hub)), unit: 'W' },
+      { label: 'Ắc quy', value: volt, unit: 'V' },
     ];
   }
 
-  const t = KIND_TONE[kind];
+  const tone = KIND_TONE[kind];
   return (
     <section
-      aria-label={`Tổng quan ${t.label}`}
+      aria-label={`Tổng quan ${tone.label}`}
       className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5"
     >
       <div className="flex items-center gap-3">
-        <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${t.bg} ${t.fg}`}>
+        <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${tone.bg} ${tone.fg}`}>
           <DeviceKindIcon kind={kind} className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-gray-900">{t.label} · hôm nay</h2>
+          <h2 className="text-base font-bold text-gray-900">{tone.label}</h2>
           <p className="flex items-center gap-1.5 text-xs font-semibold">
-            <span className={`h-1.5 w-1.5 rounded-full ${online > 0 ? 'bg-green-500' : 'bg-gray-400'}`} />
-            <span className={online > 0 ? 'text-green-700' : 'text-gray-500'}>
-              {online > 0 ? 'Trực tiếp' : 'Chưa có máy trực tuyến'}
+            <span className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-green-500' : 'bg-gray-400'}`} />
+            <span className={live ? 'text-green-700' : 'text-gray-500'}>
+              {live ? 'Trực tiếp' : 'Chưa có máy trực tuyến'}
             </span>
           </p>
         </div>
-        {link && (
+        {kind === 'inverter' && (
           <Link
-            to={link.to}
+            to="/overview"
             className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-800"
           >
-            {link.label}
+            Sản lượng
             <ChevronRight className="h-4 w-4" />
           </Link>
         )}
@@ -156,17 +190,15 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
           hubGlyph={hub.glyph}
           hubValue={hub.value}
           hubLabel={hub.label}
-          live={false}
+          live={live}
         />
       </div>
 
-      {stats.length > 0 && (
-        <div className={`mt-4 grid gap-2 ${stats.length === 3 ? 'grid-cols-[1.15fr_1fr_1.15fr]' : 'grid-cols-2'}`}>
-          {stats.map((s) => (
-            <StatTile key={s.label} {...s} />
-          ))}
-        </div>
-      )}
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        {stats.map((s) => (
+          <StatTile key={s.label} {...s} />
+        ))}
+      </div>
     </section>
   );
 }

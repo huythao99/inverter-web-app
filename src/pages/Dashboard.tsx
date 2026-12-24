@@ -103,7 +103,6 @@ export function Dashboard() {
   const inverterOnline = { ...inverterMqttOnline, ...inverterLegacyOnline };
   const chargerOnline = useDevicesOnline('charger', chargers.map((d) => d.deviceId));
   const hybridOnline = useDevicesOnline('hybrid', hybrids.map((d) => d.deviceId));
-  const onlineCount = (m: Record<string, string>) => Object.values(m).filter((v) => v === 'online').length;
 
   return (
     <Layout>
@@ -163,13 +162,13 @@ export function Dashboard() {
         {/* Loại thiết bị: chip cuộn ngang */}
         <TypeChips items={tabs} value={activeTab} onChange={setActiveTab} />
 
-        {/* Tổng quan hôm nay của loại đang chọn */}
+        {/* Tổng quan của loại đang chọn */}
         {activeTab !== 'tech' && !isLoadingAny && activeList.length > 0 && (
           <OverviewCard
             key={activeTab}
             kind={activeTab}
             deviceIds={activeList.map((d) => d.deviceId)}
-            online={onlineCount(activeTab === 'inverter' ? inverterOnline : activeTab === 'hybrid' ? hybridOnline : chargerOnline)}
+            online={activeTab === 'inverter' ? inverterOnline : activeTab === 'hybrid' ? hybridOnline : chargerOnline}
           />
         )}
 

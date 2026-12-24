@@ -90,7 +90,8 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
     // Trong ngày pin vừa xả vừa sạc, lưới vừa lấy vừa đẩy: mỗi nút ghi cả hai.
     // Nhà ≈ xả + lấy lưới − sạc − đẩy lưới (bỏ qua hao hụt).
     const load = Math.max(0, sum.edis + sum.eimp - sum.echg - sum.eexp);
-    hub = { glyph: 'hybrid', value: running, label: 'máy chạy' };
+    // Vòng giữa = tổng nhà dùng, cùng nghĩa với thẻ hoà lưới.
+    hub = { glyph: 'home', value: v(load), label: `Nhà · ước tính\n${running} máy chạy` };
     left = [
       {
         kind: 'battery',
@@ -100,6 +101,8 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
         active: sum.edis + sum.echg > 0,
         toHub: true,
       },
+    ];
+    right = [
       {
         kind: 'grid',
         value: v(sum.eimp),
@@ -109,7 +112,6 @@ export function OverviewCard({ kind, deviceIds, online }: { kind: DeviceKind; de
         toHub: true,
       },
     ];
-    right = [{ kind: 'home', value: v(load), label: 'Nhà · ước tính', active: load > 0, toHub: false }];
   } else {
     stats = [
       { label: 'Trực tuyến', value: String(online), unit: `/ ${total} máy` },

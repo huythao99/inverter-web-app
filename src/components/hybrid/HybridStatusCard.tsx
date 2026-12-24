@@ -24,6 +24,7 @@ import {
 import { CARD } from './styles';
 import { Row } from './ui';
 import { NakNotice } from './NakNotice';
+import { useConfirm } from './useConfirm';
 
 /** RFAST bắt đầu ≥ 3 lần trong 5 phút: "sắp khóa" (STM32 5.4.34). */
 const RFAST_WINDOW_MS = 5 * 60 * 1000;
@@ -65,6 +66,22 @@ export function HybridStatusCard({
   /** Technician with the "view" level: no command buttons. */
   readOnly?: boolean;
 }) {
+  const { ask, dialog } = useConfirm();
+  // Dừng máy làm cổng tải mất điện nên phải hỏi lại, tránh bấm nhầm.
+  const send = async (cmd: HybridCommand) => {
+    if (
+      cmd === 'STOP' &&
+      !(await ask({
+        title: 'Dừng máy?',
+        text: 'Máy ngừng phát điện, thiết bị dùng điện ở cổng tải (LOAD) của máy sẽ mất điện. Muốn chạy lại, bấm "Chạy máy".',
+        ok: 'Dừng máy',
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    onCommand(cmd);
+  };
   const t = latest?.tlm ?? {};
   const flt = (t.FLT ?? '0').trim();
   // F1 + RFAST: máy tự chạy lại sau 0,3 s (STM32 5.4.21+), không báo lỗi.
@@ -100,7 +117,7 @@ export function HybridStatusCard({
   const btn = (cmd: HybridCommand, icon: React.ReactNode, cls: string, disabled = false) => (
     <button
       type="button"
-      onClick={() => onCommand(cmd)}
+      onClick={() => void send(cmd)}
       disabled={!online || !!sending || disabled}
       className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 ${cls}`}
     >
@@ -233,6 +250,7 @@ export function HybridStatusCard({
       {sent && !sending && !error && <p className="mt-2 text-xs text-green-600">Đã gửi lệnh "{CMD_LABEL[sent]}".</p>}
       {error && <p className="mt-2 text-xs text-red-600">Không gửi được lệnh, hãy thử lại.</p>}
       {cmdNak && <NakNotice nak={cmdNak} />}
+      {dialog}
     </div>
   );
 }

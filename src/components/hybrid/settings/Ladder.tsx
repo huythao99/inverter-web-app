@@ -123,13 +123,16 @@ function Step({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 pt-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`text-sm ${highlight ? 'font-bold text-blue-700' : 'font-semibold text-gray-900'}`}>{label}</span>
+            <span className={`text-sm ${highlight ? 'font-bold text-blue-700' : 'font-semibold text-gray-900'}`}>
+              {label}
+            </span>
             {badges}
           </div>
-          <p className="text-xs text-gray-500">{desc}</p>
         </div>
         {children}
       </div>
+      {/* Dưới ô nhập, hết bề ngang: cạnh ô nhập thì cột quá hẹp trên điện thoại. */}
+      <p className="mt-1 text-xs text-gray-500">{desc}</p>
       {note && <p className={`mt-1 text-[11px] ${error ? 'text-red-600' : 'text-gray-400'}`}>{note}</p>}
     </div>
   );

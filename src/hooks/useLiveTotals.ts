@@ -46,12 +46,35 @@ export function liveFromFrame(kind: DeviceKind, raw: string): DeviceLive | null 
   };
 }
 
-/** Cộng các máy đang trực tuyến; máy mất kết nối không tính. */
+/**
+ * deviceId → khoá "cùng đường điện lưới": các máy chung nhóm chia sẻ (bật hay
+ * tắt, vì dây không đổi), gộp khi các nhóm có máy chung. Cùng luật với máy chủ
+ * (gridClustersOf). Máy không ở nhóm nào thì không có trong kết quả.
+ */
+export function gridLinesOf(groups: { members: { deviceId: string }[] }[]): Map<string, string> {
+  const line = new Map<string, string>();
+  for (const g of groups) {
+    const ids = g.members.map((m) => m.deviceId).filter(Boolean);
+    if (ids.length < 2) continue;
+    const joined = new Set(ids.map((id) => line.get(id)).filter(Boolean));
+    for (const [id, k] of line) if (joined.has(k)) line.set(id, ids[0]);
+    for (const id of ids) line.set(id, ids[0]);
+  }
+  return line;
+}
+
+/**
+ * Cộng các máy đang trực tuyến; máy mất kết nối không tính. Các máy trên cùng
+ * đường điện ([lines]) đều đo cùng một dòng lưới nên lưới chỉ tính một lần:
+ * trung bình của những máy đo được (khác 0). Nhà dùng tính lại theo đó.
+ */
 export function sumLive(
   frames: Record<string, DeviceLive>,
   ids: string[],
-  online: Record<string, OnlineState>
+  online: Record<string, OnlineState>,
+  lines: Map<string, string> = new Map()
 ): DeviceLive & { online: number } {
+  const shared = new Map<string, number[]>();
   const t: DeviceLive & { online: number } = { ...ZERO, online: 0 };
   for (const id of ids) {
     if (online[id] !== 'online') continue;
@@ -59,11 +82,22 @@ export function sumLive(
     const d = frames[id];
     if (!d) continue;
     t.battery += d.battery;
-    t.grid += d.grid;
-    t.home += d.home;
+    const line = lines.get(id);
+    if (line === undefined) {
+      t.grid += d.grid;
+      t.home += d.home;
+    } else {
+      t.home += d.home - d.grid; // phần máy tự phát, lưới cộng sau
+      if (d.grid !== 0) shared.set(line, [...(shared.get(line) ?? []), d.grid]);
+    }
     t.solar += d.solar;
     t.hub += d.hub;
     t.volt ??= d.volt;
+  }
+  for (const v of shared.values()) {
+    const grid = v.reduce((s, x) => s + x, 0) / v.length;
+    t.grid += grid;
+    t.home += grid;
   }
   return t;
 }
@@ -73,7 +107,12 @@ export function sumLive(
  * ký thêm kênh MQTT: useDevicesOnline (cùng trang) đã nghe
  * `{kind}/{uid}/+/data`. Máy hoà lưới cũ (< 400) lấy từ Firebase.
  */
-export function useLiveTotals(kind: DeviceKind, ids: string[], online: Record<string, OnlineState>) {
+export function useLiveTotals(
+  kind: DeviceKind,
+  ids: string[],
+  online: Record<string, OnlineState>,
+  lines?: Map<string, string>
+) {
   const [frames, setFrames] = useState<Record<string, DeviceLive>>({});
   const pending = useRef<Record<string, DeviceLive>>({});
   const key = ids.join(',');
@@ -122,5 +161,5 @@ export function useLiveTotals(kind: DeviceKind, ids: string[], online: Record<st
     };
   }, [kind, key]);
 
-  return sumLive(frames, ids, online);
+  return sumLive(frames, ids, online, lines);
 }

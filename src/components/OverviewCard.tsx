@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { getEnergyOverview, getHybridEnergy } from '../services/api';
+import { getEnergyOverview, getHybridEnergy, getShareGroups } from '../services/api';
 import { DeviceKindIcon, KIND_TONE, type DeviceKind } from './ui/DeviceKindIcon';
 import { EnergyFlow, StatTile, type FlowNode, type Glyph } from './ui/EnergyUi';
-import { useLiveTotals } from '../hooks/useLiveTotals';
+import { gridLinesOf, useLiveTotals } from '../hooks/useLiveTotals';
 import type { OnlineState } from '../hooks/useDevicesOnline';
 
 // Thẻ tổng quan đầu trang Thiết bị, giống DeviceOverviewCard của app: sơ đồ là
@@ -44,7 +45,10 @@ export function OverviewCard({
   online: Record<string, OnlineState>;
 }) {
   const total = deviceIds.length;
-  const t = useLiveTotals(kind, deviceIds, online);
+  // Nhóm chia sẻ công suất = các máy chung một đường điện (chỉ hoà lưới).
+  const groups = useQuery({ queryKey: ['share-groups'], queryFn: getShareGroups, enabled: kind === 'inverter' }).data;
+  const lines = useMemo(() => gridLinesOf(kind === 'inverter' ? (groups ?? []) : []), [kind, groups]);
+  const t = useLiveTotals(kind, deviceIds, online, lines);
   const live = t.online > 0;
   const now = nowGmt7();
 

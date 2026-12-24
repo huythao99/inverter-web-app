@@ -97,7 +97,7 @@ export function EnergyReportCard({
               key={t}
               onClick={() => pickTariff(t)}
               className={`px-2.5 py-1.5 rounded-md whitespace-nowrap transition-colors ${
-                tariff === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                tariff === t ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               {t === 'tiered' ? 'Bậc thang' : 'Trả trước'}

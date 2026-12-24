@@ -12,7 +12,7 @@ import type { OverviewPeriod } from '../types';
 // "Tổng quan" tab: energy of every inverter the user owns (shared devices are
 // not counted). Backend: GET /api/user/energy-overview.
 
-const COLOR_DISCHARGE = '#2a78d6';
+const COLOR_DISCHARGE = '#1D8DFD';
 const COLOR_GRID = '#eb6834';
 
 type Period = 'today' | 'month' | 'year' | 'lifetime';

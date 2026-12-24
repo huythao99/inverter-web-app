@@ -140,7 +140,7 @@ export function ShareGroupEditor() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ví dụ: Nhà chính"
                   maxLength={60}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="mt-1 h-12 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </label>
               <label className="flex items-center justify-between gap-3">
@@ -216,7 +216,7 @@ export function ShareGroupEditor() {
                               inputMode="decimal"
                               value={ratios[id] ?? '1'}
                               onChange={(e) => setRatios((r) => ({ ...r, [id]: e.target.value }))}
-                              className="w-14 rounded-md border border-gray-300 px-2 py-1 text-center text-sm tabular-nums focus:border-blue-500 focus:outline-none"
+                              className="h-10 w-16 rounded-lg border border-gray-300 px-2 text-center text-base tabular-nums focus:border-blue-500 focus:outline-none"
                               aria-label="Tỉ lệ"
                             />
                             <button

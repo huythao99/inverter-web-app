@@ -121,7 +121,7 @@ export function ChargerEnergyFlow({
   const batOn = online && pbat >= ACTIVE_W;
 
   return (
-    <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 px-3 py-5 sm:p-6">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 px-3 py-5 sm:p-6">
       <p className="text-center text-base sm:text-lg font-semibold tracking-[0.2em] text-gray-400 uppercase">
         Luồng năng lượng
       </p>
@@ -133,7 +133,7 @@ export function ChargerEnergyFlow({
       </div>
 
       {/* Last known values stay visible but dimmed while offline. */}
-      <div className={online ? '' : 'opacity-50 grayscale'}>
+      <div className={online ? '' : 'opacity-[0.78]'}>
       <div className="mt-5 flex items-center">
         <Node icon={solarIcon} ring="border-amber-400" />
         <FlowLink active={solarOn} color="orange" />

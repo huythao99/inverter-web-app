@@ -163,7 +163,7 @@ export function HomeAssistant() {
       <div className="max-w-3xl mx-auto space-y-5">
         <div className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-sky-50 flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-lg bg-sky-50 flex items-center justify-center">
               <HousePlug className="w-7 h-7 text-sky-600" />
             </div>
             <div className="min-w-0 flex-1">

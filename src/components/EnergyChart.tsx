@@ -10,7 +10,7 @@ import { EnergyReportCard } from './EnergyReportCard';
 // discharged (totalA) + taken from the grid (totalA2) = consumed.
 
 // Validated categorical slots 1 + 2 (dataviz reference palette, light).
-const COLOR_DISCHARGE = '#2a78d6';
+const COLOR_DISCHARGE = '#1D8DFD';
 const COLOR_GRID = '#eb6834';
 
 // Server days are GMT+7 regardless of the browser's timezone.
@@ -128,7 +128,7 @@ export function EnergyChart({ deviceId }: { deviceId: string }) {
                 key={v}
                 onClick={() => setView(v)}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-md whitespace-nowrap transition-colors ${
-                  view === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                  view === v ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 {v === 'chart' ? 'Biểu đồ' : 'Bảng'}
@@ -182,7 +182,7 @@ export function EnergyChart({ deviceId }: { deviceId: string }) {
 
 function Stat({ label, value, color }: { label: string; value: number; color?: string }) {
   return (
-    <div className="rounded-xl bg-white/70 border border-gray-100 px-2.5 sm:px-3 py-2.5 min-w-0">
+    <div className="rounded-lg bg-white border border-gray-200 px-2.5 sm:px-3 py-2.5 min-w-0">
       <div className="flex items-center gap-1.5 text-xs text-gray-500">
         {color && <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: color }} />}
         <span className="truncate">{label}</span>

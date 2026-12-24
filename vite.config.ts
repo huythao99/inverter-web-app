@@ -15,7 +15,7 @@ export default defineConfig({
         short_name: 'Inverter',
         description: 'Giám sát và quản lý thiết bị inverter năng lượng mặt trời',
         theme_color: '#1D8DFD',
-        background_color: '#F4F5F7',
+        background_color: '#FAFBFC',
         display: 'standalone',
         start_url: '/app/',
         scope: '/app/',

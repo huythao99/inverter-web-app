@@ -31,8 +31,6 @@ import { TypeChips } from '../components/ui/TypeChips';
 import { DeviceKindTile } from '../components/ui/DeviceKindIcon';
 import { ChargerStatusIndicator } from './ChargerDetail';
 
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
-
 type TabType = 'overview' | 'chart' | 'settings' | 'schedule' | 'update' | 'history';
 
 /**
@@ -156,14 +154,6 @@ export function HybridDetail() {
 
   return (
     <Layout>
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <img
-          src={asset('assets/images/background_2.png')}
-          className="w-full h-full object-cover"
-          alt=""
-          aria-hidden="true"
-        />
-      </div>
       <div className="relative z-10 max-w-2xl mx-auto space-y-3 pb-8">
         <div className="flex items-center space-x-3">
           <Link to="/" aria-label="Quay lại" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white transition-colors hover:bg-gray-50">

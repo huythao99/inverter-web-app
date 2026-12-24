@@ -188,7 +188,7 @@ export function PowerShare() {
 
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
             <h2 className="font-semibold text-gray-900">Xoá nhóm chia sẻ</h2>
             <p className="mt-2 text-sm text-gray-600">
               Bạn có chắc muốn xoá "{confirmDelete.name || 'nhóm này'}"? Các máy sẽ quay về chạy theo cài đặt / lịch

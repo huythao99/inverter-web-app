@@ -33,7 +33,7 @@ export default {
           900: '#0F1419',
           950: '#090C10',
         },
-        canvas: '#F4F5F7',
+        canvas: '#FAFBFC',
         energy: {
           solar: '#C98A00',
           'solar-soft': '#FFF5DC',
@@ -48,11 +48,12 @@ export default {
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
-      // Bo góc mềm hơn như app (nút/ô nhập 12, thẻ 16–20).
+      // Bo góc như app: nút / ô nhập / thẻ con 8, thẻ 12, hộp thoại 20.
       borderRadius: {
-        lg: '12px',
-        xl: '16px',
-        '2xl': '20px',
+        lg: '8px',
+        xl: '12px',
+        '2xl': '12px',
+        '3xl': '20px',
       },
       boxShadow: {
         sm: '0 1px 3px rgba(16,20,26,0.05), 0 8px 24px -8px rgba(16,20,26,0.08)',

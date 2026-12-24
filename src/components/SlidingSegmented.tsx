@@ -22,7 +22,7 @@ export function SlidingSegmented<T extends string>({
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-md bg-white shadow-sm"
+        className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-md bg-blue-600 shadow-sm"
         style={s.indicatorStyle}
       />
       {options.map((opt, i) => (
@@ -33,7 +33,7 @@ export function SlidingSegmented<T extends string>({
           aria-selected={value === opt.id}
           onClick={() => onChange(opt.id)}
           className={`relative z-10 px-2.5 sm:px-3 py-1.5 rounded-md whitespace-nowrap transition-colors duration-300 ${
-            value === opt.id ? 'text-gray-900' : 'text-gray-500 hover:text-gray-700'
+            value === opt.id ? 'text-white' : 'text-gray-500 hover:text-gray-700'
           }`}
         >
           {opt.label}

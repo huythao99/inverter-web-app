@@ -78,7 +78,7 @@ export function ModeCard({
         onClick={onPick}
         className="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-1 -m-1 text-left hover:bg-blue-50/50"
       >
-        <span className="p-2 rounded-xl bg-blue-50 text-blue-700 shrink-0">
+        <span className="p-2 rounded-lg bg-blue-50 text-blue-700 shrink-0">
           <Icon className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">
@@ -153,7 +153,7 @@ function ModeOption({
       type="button"
       disabled={!!blocked && !selected}
       onClick={() => onSelect(m.id)}
-      className={`w-full flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-colors disabled:opacity-50 ${
+      className={`w-full flex items-center gap-3 rounded-lg border-2 p-3 text-left transition-colors disabled:opacity-50 ${
         selected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'
       }`}
     >

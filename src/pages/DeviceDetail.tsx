@@ -52,6 +52,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { TypeChips } from '../components/ui/TypeChips';
 import { DeviceKindTile } from '../components/ui/DeviceKindIcon';
+import { EnergyFlow, LivePill, MosfetTempTile, StatTile } from '../components/ui/EnergyUi';
 import {
   getDevice,
   getDeviceSettings,
@@ -368,10 +369,6 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
 
   return (
     <Layout>
-      {/* Mobile-style background */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <img src={asset('assets/images/background_2.png')} className="w-full h-full object-cover" alt="" aria-hidden="true" />
-      </div>
       <div className="relative z-10 max-w-2xl mx-auto space-y-3 pb-8">
         {/* Header */}
         <div className="flex items-center space-x-3">
@@ -507,7 +504,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
         {/* Restart Confirmation Modal */}
         {showRestartConfirm && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-xl">
+            <div className="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
                 Khởi động lại thiết bị?
               </h3>
@@ -541,7 +538,7 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-xl">
+            <div className="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
                 Xóa thiết bị?
               </h3>
@@ -581,9 +578,17 @@ export function DeviceDetail({ publicToken, publicDeviceId }: DeviceDetailProps 
         />
 
         {/* Tab Content */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div
+          className={
+            // Các tab này tự chia thẻ: không bọc thêm một thẻ ngoài.
+            ['overview', 'settings', 'schedule'].includes(activeTab)
+              ? ''
+              : 'bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6'
+          }
+        >
           {activeTab === 'overview' && (
             <OverviewTab
+              online={isDeviceOnline}
               latestData={latestDataQuery.data}
               monthlyTotals={monthlyTotalsQuery.data}
               dailyTotals={dailyTotalsQuery.data}
@@ -715,8 +720,79 @@ function parseInverterValue(value: string): ParsedInverterData | null {
   };
 }
 
+const vn = (v: number, digits = 1) => v.toFixed(digits).replace('.', ',');
+
+/**
+ * "Thông tin hệ thống", cùng sơ đồ và thông số với app: pin và lưới cấp cho
+ * nhà, vòng giữa là công suất nhà đang dùng.
+ */
+function SystemInfoCard({
+  data: d,
+  online,
+  totalDischarge,
+  totalGrid,
+}: {
+  data: ParsedInverterData;
+  online: boolean;
+  totalDischarge: number;
+  totalGrid: number;
+}) {
+  const exporting = d.gridPower <= -30;
+  const gridOn = Math.abs(d.gridPower) >= 30;
+  const discharging = Math.abs(d.energy) >= 5;
+  return (
+    <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h4 className="text-base font-semibold text-gray-900">Thông tin hệ thống</h4>
+        {!online && <LivePill online={false} />}
+      </div>
+      <div className={online ? '' : 'opacity-[0.78]'}>
+        <EnergyFlow
+          live={online && (discharging || gridOn)}
+          hubGlyph="home"
+          hubValue={`${vn(d.consumption, 2)} W`}
+          hubLabel="Tiêu thụ"
+          left={[
+            {
+              kind: 'battery',
+              value: `${vn(d.batteryPower, 2)} W`,
+              label: 'Công suất xả',
+              detail: `${vn(d.batteryVoltage)} V · ${vn(d.dischargeCurrent, 2)} A`,
+              active: discharging,
+              toHub: d.energy >= 0,
+            },
+          ]}
+          right={[
+            {
+              kind: 'grid',
+              value: `${vn(Math.abs(d.gridPower), 2)} W`,
+              label: exporting ? 'Đẩy lưới' : 'Lấy lưới',
+              detail: `${vn(d.gridVoltage)} V · ${vn(d.gridFrequency)} Hz`,
+              active: gridOn,
+              toHub: !exporting,
+            },
+          ]}
+        />
+        <div className="mt-3.5 space-y-2">
+          <MosfetTempTile temp={d.temperature} />
+          <div className="grid grid-cols-2 gap-2">
+            <StatTile label="Công suất hoà lưới" value={vn(d.energy, 2)} unit="W" />
+            <StatTile label="Công suất giới hạn" value={vn(d.pMaxDischargeSetReal, 0)} unit="W" />
+          </div>
+          <div className="grid grid-cols-[1.25fr_1fr_1.25fr] gap-2">
+            <StatTile label="Lấy lưới tổng" value={vn(totalGrid, 2)} unit="kWh" />
+            <StatTile label="Điện áp ngắt" value={vn(d.vBattUvpSetReal, 2)} unit="V" />
+            <StatTile label="Tiêu thụ tổng" value={vn(totalDischarge + totalGrid, 2)} unit="kWh" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // Overview Tab Component
 function OverviewTab({
+  online,
   latestData,
   monthlyTotals,
   dailyTotals,
@@ -725,6 +801,7 @@ function OverviewTab({
   onRefresh,
   isRefreshing,
 }: {
+  online: boolean;
   latestData: any;
   monthlyTotals: any;
   dailyTotals: { totalA: number; totalA2: number } | undefined;
@@ -759,106 +836,19 @@ function OverviewTab({
 
       {parsedData ? (
         <>
-          {/* Thông tin hệ thống - matching mobile layout */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
-            <p className="text-sm font-semibold text-gray-700">Thông tin hệ thống</p>
-
-            {/* Battery top center + voltage/current top-right */}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-start py-1">
-              <div />
-              <div className="flex flex-col items-center">
-                <div className="w-14 h-14 rounded-full border-2 border-blue-300 bg-white flex items-center justify-center shadow-sm">
-                  <img src={asset('assets/icons/icon_battery.svg')} className="w-7 h-7" alt="" />
-                </div>
-                <img src={asset('assets/images/ic_arrow_down.gif')} className="h-6 mt-0.5" alt="" />
-                <p className="text-xl font-bold text-gray-900">{parsedData.batteryPower.toFixed(2)} W</p>
-                <p className="text-xs text-gray-400">Công suất xả</p>
-              </div>
-              <div className="flex flex-col items-end justify-start space-y-1.5 pt-1">
-                <p className="text-xs text-gray-500 text-right">Điện áp: <span className="text-blue-700 font-semibold">{parsedData.batteryVoltage.toFixed(2)} V</span></p>
-                <p className="text-xs text-gray-500 text-right">Dòng điện xả: <span className="text-blue-700 font-semibold">{parsedData.dischargeCurrent.toFixed(2)} A</span></p>
-              </div>
-            </div>
-
-            {/* Grid voltage + arrow (left 32/62 like mobile) */}
-            <div className="flex items-center">
-              <div className="flex-[32] flex items-center justify-between">
-                <p className="text-xs font-medium text-blue-500">
-                  {parsedData.gridVoltage.toFixed(2)}V - {parsedData.gridFrequency.toFixed(2)}Hz
-                </p>
-                <img src={asset('assets/images/ic_arrow_down.gif')} className="h-5" alt="" />
-              </div>
-              <div className="flex-[30]" />
-            </div>
-
-            {/* Main energy flow row: Grid → Lấy lưới → Inverter → Tiêu thụ → House */}
-            <div className="flex items-center">
-              <div className="w-10 h-10 rounded-full border-2 border-blue-300 bg-white flex items-center justify-center flex-shrink-0">
-                <img src={asset('assets/icons/icon_electricity.svg')} className="w-5 h-5" alt="" />
-              </div>
-              <div className="flex-1 flex items-center">
-                <img src={asset('assets/images/ic_arrow.gif')} className="w-5 flex-shrink-0" alt="" />
-                <div className="flex-1 text-center">
-                  <p className="text-xs font-bold leading-tight text-gray-900">{parsedData.gridPower.toFixed(2)} W</p>
-                  <p className="text-xs text-gray-400">Lấy lưới</p>
-                </div>
-                <img src={asset('assets/images/ic_arrow.gif')} className="w-5 flex-shrink-0" alt="" />
-              </div>
-              <div className="w-12 h-12 rounded-full border-2 border-orange-300 bg-white flex items-center justify-center flex-shrink-0 shadow-sm">
-                <img src={asset('assets/icons/icon_inverter_3.svg')} className="w-7 h-7" alt="" />
-              </div>
-              <div className="flex-1 flex items-center">
-                <img src={asset('assets/images/ic_arrow.gif')} className="w-5 flex-shrink-0" alt="" />
-                <div className="flex-1 text-center">
-                  <p className="text-xs font-bold leading-tight text-gray-900">{parsedData.consumption.toFixed(2)} W</p>
-                  <p className="text-xs text-gray-400">Tiêu thụ</p>
-                </div>
-                <img src={asset('assets/images/ic_arrow.gif')} className="w-5 flex-shrink-0" alt="" />
-              </div>
-              <div className="w-10 h-10 rounded-full border-2 border-blue-300 bg-white flex items-center justify-center flex-shrink-0">
-                <img src={asset('assets/icons/icon_house.svg')} className="w-5 h-5" alt="" />
-              </div>
-            </div>
-
-            {/* Summary stats: Lấy lưới tổng | Điện áp ngắt | Tiêu thụ tổng */}
-            <div className="flex justify-between pt-2 border-t border-gray-100">
-              <div>
-                <p className="text-sm font-bold text-gray-900">{(dailyTotals?.totalA2 ?? 0).toFixed(2)} kWh</p>
-                <p className="text-xs text-gray-500">Lấy lưới tổng</p>
-              </div>
-              <div className="text-center">
-                <p className="text-sm font-bold text-gray-900">{parsedData.vBattUvpSetReal.toFixed(2)} V</p>
-                <p className="text-xs text-gray-500">Điện áp ngắt</p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm font-bold text-gray-900">{((dailyTotals?.totalA ?? 0) + (dailyTotals?.totalA2 ?? 0)).toFixed(2)} kWh</p>
-                <p className="text-xs text-gray-500">Tiêu thụ tổng</p>
-              </div>
-            </div>
-
-            {/* Bottom center: Công suất giới hạn + hoà lưới + nhiệt độ */}
-            <div className="text-center space-y-1.5 pt-2 border-t border-gray-100">
-              <div>
-                <p className="text-sm font-bold text-gray-900">{parsedData.pMaxDischargeSetReal.toFixed(0)} W</p>
-                <p className="text-xs text-gray-400">Công suất giới hạn</p>
-              </div>
-              <div>
-                <p className="text-sm font-bold text-gray-900">{parsedData.energy.toFixed(2)} W</p>
-                <p className="text-xs text-gray-400">Công suất hoà lưới</p>
-              </div>
-              <div className="flex items-center justify-center space-x-1">
-                <img src={asset('assets/icons/icon_temp.svg')} className="w-5 h-5" alt="" />
-                <p className="text-xs font-medium text-orange-600">Nhiệt độ Mosfet: {parsedData.temperature.toFixed(1)} °C</p>
-              </div>
-            </div>
-          </div>
+          <SystemInfoCard
+            data={parsedData}
+            online={online}
+            totalDischarge={dailyTotals?.totalA ?? 0}
+            totalGrid={dailyTotals?.totalA2 ?? 0}
+          />
 
           {/* Raw data collapsible */}
           <details className="text-sm">
             <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600">
               Dữ liệu thô ({parsedData.rawParts.length} trường)
             </summary>
-            <div className="mt-2 p-3 bg-gray-50 rounded-xl font-mono text-xs overflow-x-auto">
+            <div className="mt-2 p-3 bg-gray-50 rounded-lg font-mono text-xs overflow-x-auto">
               {parsedData.rawParts.map((part, index) => (
                 <span key={index} className="inline-block mr-2 mb-1 px-2 py-1 bg-white rounded">
                   [{index}]: {part}
@@ -1104,7 +1094,7 @@ function SettingsTab({
     <div className="space-y-6">
       {/* Grid-tie (Hoà lưới) Section */}
       {showGridTie && (
-      <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <h4 className="text-base font-semibold text-gray-900 mb-4">Hoà lưới</h4>
         <div className="border-t border-gray-200 pt-4">
           <div className="flex items-center justify-between">
@@ -1148,7 +1138,7 @@ function SettingsTab({
       )}
 
       {/* Voltage Section */}
-      <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <h4 className="text-base font-semibold text-gray-900 mb-4">Điện áp</h4>
         <div className="border-t border-gray-200 pt-4 space-y-4">
           {/* Editable voltage */}
@@ -1170,7 +1160,7 @@ function SettingsTab({
                   setVBattUvp(e.target.value);
                   validateVBatt(e.target.value);
                 }}
-                className={`w-24 px-3 py-2 text-right border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                className={`h-12 w-28 px-3 text-right border rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                   vBattError ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -1190,7 +1180,7 @@ function SettingsTab({
               <span className="text-sm font-medium text-gray-500">Điện áp ngắt kích thực tế</span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="w-24 px-3 py-2 text-right bg-gray-100 border border-gray-200 rounded-lg text-sm font-medium text-gray-600">
+              <span className="flex h-12 w-28 items-center justify-end px-3 bg-gray-100 border border-gray-200 rounded-lg text-base font-medium text-gray-600">
                 {realTimeValues.vBattReal.toFixed(2)}
               </span>
               <span className="text-sm text-gray-500 w-8">(V)</span>
@@ -1200,7 +1190,7 @@ function SettingsTab({
       </div>
 
       {/* Power Section */}
-      <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <h4 className="text-base font-semibold text-gray-900 mb-4">Công suất</h4>
         <div className="border-t border-gray-200 pt-4 space-y-4">
           {/* Editable power */}
@@ -1222,7 +1212,7 @@ function SettingsTab({
                   setPMaxDischarge(e.target.value);
                   validatePMax(e.target.value);
                 }}
-                className={`w-24 px-3 py-2 text-right border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                className={`h-12 w-28 px-3 text-right border rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                   pMaxError ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -1242,7 +1232,7 @@ function SettingsTab({
               <span className="text-sm font-medium text-gray-500">Công suất hoà tối đa thực tế</span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="w-24 px-3 py-2 text-right bg-gray-100 border border-gray-200 rounded-lg text-sm font-medium text-gray-600">
+              <span className="flex h-12 w-28 items-center justify-end px-3 bg-gray-100 border border-gray-200 rounded-lg text-base font-medium text-gray-600">
                 {realTimeValues.pMaxReal.toFixed(0)}
               </span>
               <span className="text-sm text-gray-500 w-8">(W)</span>
@@ -1256,7 +1246,7 @@ function SettingsTab({
         <button
           onClick={handleSave}
           disabled={isSaving || gridTieOff}
-          className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
+          className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
         >
           {isSaving ? (
             <LoadingSpinner size="sm" className="text-white" />
@@ -1467,7 +1457,7 @@ function ScheduleTab({
     <div className="space-y-4">
       {/* Bật / tắt lập lịch */}
       {onToggleEnabled && (
-        <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-base font-semibold text-gray-900">Chạy theo lịch xả</p>
@@ -1510,7 +1500,7 @@ function ScheduleTab({
 
       {/* Schedule Cards */}
       {schedules.map((schedule, index) => (
-        <div key={index} className="bg-gray-50 rounded-xl p-4 shadow-sm">
+        <div key={index} className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
           {/* Header */}
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-base font-semibold text-gray-900">Lịch xả {index + 1}</h4>
@@ -1539,7 +1529,7 @@ function ScheduleTab({
                   max="99.99"
                   value={schedule.vBattUvp}
                   onChange={(e) => updateSchedule(index, 'vBattUvp', e.target.value)}
-                  className="w-20 px-2 py-1.5 text-right border border-gray-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="h-12 w-28 px-3 text-right border border-gray-300 rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <span className="text-sm text-gray-500 w-6">(V)</span>
               </div>
@@ -1559,7 +1549,7 @@ function ScheduleTab({
                   max="8999"
                   value={schedule.pMaxDischarge}
                   onChange={(e) => updateSchedule(index, 'pMaxDischarge', e.target.value)}
-                  className="w-20 px-2 py-1.5 text-right border border-gray-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="h-12 w-28 px-3 text-right border border-gray-300 rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <span className="text-sm text-gray-500 w-6">(W)</span>
               </div>
@@ -1573,19 +1563,19 @@ function ScheduleTab({
                 </div>
                 <span className="text-sm font-medium text-gray-700">Thời gian</span>
               </div>
-              <div className="flex items-center gap-2 pl-11">
+              <div className="flex items-center gap-2">
                 <input
                   type="time"
                   value={schedule.startTime}
                   onChange={(e) => updateSchedule(index, 'startTime', e.target.value)}
-                  className="flex-1 px-2 py-1.5 border border-gray-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="h-12 min-w-0 flex-1 px-3 border border-gray-300 rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <span className="text-gray-400 flex-shrink-0">-</span>
                 <input
                   type="time"
                   value={schedule.endTime}
                   onChange={(e) => updateSchedule(index, 'endTime', e.target.value)}
-                  className="flex-1 px-2 py-1.5 border border-gray-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="h-12 min-w-0 flex-1 px-3 border border-gray-300 rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
             </div>
@@ -1597,7 +1587,7 @@ function ScheduleTab({
       {schedules.length < MAX_SCHEDULES && (
         <button
           onClick={addSchedule}
-          className="w-full py-3 border-2 border-dashed border-blue-300 rounded-xl text-blue-700 font-medium hover:bg-blue-50 transition-colors flex items-center justify-center space-x-2"
+          className="w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-blue-700 font-medium hover:bg-blue-50 transition-colors flex items-center justify-center space-x-2"
         >
           <Plus className="w-5 h-5" />
           <span>Thêm lịch xả</span>
@@ -1611,7 +1601,7 @@ function ScheduleTab({
         <button
           onClick={handleSave}
           disabled={isSaving || gridTieOff}
-          className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
+          className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
         >
           {isSaving ? (
             <LoadingSpinner size="sm" className="text-white" />

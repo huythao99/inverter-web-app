@@ -12,7 +12,7 @@ import { CARD } from './styles';
 // (battery charge + grid export), so charge and discharge never stack.
 
 // Categorical slots 1-4 of the dataviz reference palette (validated, light).
-const C_DIS = '#257de0'; // Pin xả
+const C_DIS = '#1D8DFD'; // Pin xả
 const C_IMP = '#f47230'; // Lấy lưới
 const C_CHG = '#00b894'; // Pin sạc
 const C_EXP = '#f2a600'; // Đẩy lưới
@@ -102,7 +102,7 @@ export function HybridEnergyChart({ deviceId }: { deviceId: string }) {
 
   const seg = (active: boolean) =>
     `px-2.5 sm:px-3 py-1.5 rounded-md whitespace-nowrap transition-colors ${
-      active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+      active ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
     }`;
 
   return (
@@ -158,7 +158,7 @@ export function HybridEnergyChart({ deviceId }: { deviceId: string }) {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {SERIES.map((s) => (
-          <div key={s.k} className="rounded-xl bg-white/70 border border-gray-100 px-3 py-2.5 min-w-0">
+          <div key={s.k} className="rounded-lg bg-white border border-gray-200 px-3 py-2.5 min-w-0">
             <div className="flex items-center gap-1.5 text-xs text-gray-500">
               <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: s.color }} />
               <span className="truncate">{s.label}</span>

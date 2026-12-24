@@ -514,7 +514,7 @@ export function HybridSettings({
               type="button"
               disabled={save.isPending || (!firstError && changeCount === 0)}
               onClick={() => (firstError ? jumpTo(firstError) : void onSave())}
-              className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold text-white disabled:opacity-50 ${
+              className={`flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold text-white disabled:opacity-50 ${
                 firstError ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
               }`}
             >

@@ -263,7 +263,7 @@ export function HybridFirmwareTab({ deviceId, isOnline }: { deviceId: string; is
     <button
       onClick={onClick}
       disabled={!enabled || pending}
-      className={`w-full py-3 rounded-xl font-semibold transition-colors flex items-center justify-center ${
+      className={`w-full py-3 rounded-lg font-semibold transition-colors flex items-center justify-center ${
         enabled ? `${color} text-white` : 'bg-gray-200 text-gray-500 cursor-not-allowed'
       }`}
     >

@@ -35,7 +35,7 @@ export function NumInput({
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
-        className={`${compact ? 'w-24 text-right' : 'w-full'} rounded-lg border px-3 py-2 text-base tabular-nums outline-none focus:ring-2 ${
+        className={`${compact ? 'w-28 text-right' : 'w-full'} h-12 rounded-lg border px-3 text-base tabular-nums outline-none focus:ring-2 ${
           error ? 'border-red-400 focus:ring-red-200' : 'border-gray-300 focus:ring-blue-200'
         }`}
       />

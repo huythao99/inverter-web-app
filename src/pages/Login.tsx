@@ -164,7 +164,7 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas" style={{ backgroundImage: 'radial-gradient(circle at 85% 0%, rgba(255,197,49,0.22), transparent 32%), linear-gradient(180deg, #DCEEFF 0%, #F4F5F7 55%)' }}>
+    <div className="min-h-screen flex flex-col bg-canvas" style={{ backgroundImage: 'radial-gradient(circle at 85% 0%, rgba(255,197,49,0.22), transparent 32%), linear-gradient(180deg, #DCEEFF 0%, #FAFBFC 55%)' }}>
       <SupportBanner />
 
       <div className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">

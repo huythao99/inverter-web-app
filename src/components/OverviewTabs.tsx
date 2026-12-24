@@ -21,7 +21,7 @@ export function OverviewTabs() {
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-md bg-white shadow-sm"
+        className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-md bg-blue-600 shadow-sm"
         style={s.indicatorStyle}
       />
       {ITEMS.map(({ to, label, icon: Icon }, i) => (
@@ -30,7 +30,7 @@ export function OverviewTabs() {
           to={to}
           ref={s.itemRef(i)}
           className={`relative z-10 flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md whitespace-nowrap transition-colors duration-300 ${
-            active === i ? 'text-gray-900' : 'text-gray-500 hover:text-gray-700'
+            active === i ? 'text-white' : 'text-gray-500 hover:text-gray-700'
           }`}
         >
           <Icon className="w-4 h-4" />

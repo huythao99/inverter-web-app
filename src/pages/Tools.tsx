@@ -26,7 +26,7 @@ export function Tools() {
       <div className="max-w-3xl mx-auto space-y-5">
         <div className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-lg bg-blue-50 flex items-center justify-center">
               <Wrench className="w-7 h-7 text-blue-700" />
             </div>
             <div className="min-w-0 flex-1">
@@ -42,7 +42,7 @@ export function Tools() {
               to={`/tools/${t.id}`}
               className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/40"
             >
-              <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${t.color}`}>
+              <span className={`w-11 h-11 shrink-0 rounded-lg flex items-center justify-center ${t.color}`}>
                 <t.icon className="w-6 h-6" />
               </span>
               <span className="min-w-0 flex-1">
@@ -112,7 +112,7 @@ function ToroidCalculator() {
         value={v[key]}
         placeholder={placeholder}
         onChange={(e) => setV((s) => ({ ...s, [key]: e.target.value }))}
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-base text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="h-12 w-full px-3 border border-gray-300 rounded-lg text-base text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
     </label>
   );
@@ -130,7 +130,7 @@ function ToroidCalculator() {
           </div>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/60 p-4 sm:p-6 space-y-5">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-5">
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-gray-800">Kích thước lõi (mm)</h2>
             <div className="grid grid-cols-3 gap-3">
@@ -192,7 +192,7 @@ function ToroidCalculator() {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-xl border border-gray-100 bg-white px-3 py-2.5 shadow-sm">
+    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2.5">
       <p className="text-lg font-bold text-gray-900 tabular-nums">{value}</p>
       <p className="text-xs text-gray-500">{label}</p>
     </div>

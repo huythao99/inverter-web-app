@@ -173,7 +173,7 @@ export function TechnicianDeviceList({ items, level }: { items: ServicedDevice[]
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm mã máy, tên, email khách…"
-            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-9 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border h-12 border-gray-300 bg-white pl-9 pr-9 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {q && (
             <button

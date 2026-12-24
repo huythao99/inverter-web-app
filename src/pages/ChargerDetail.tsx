@@ -203,14 +203,6 @@ export function ChargerDetail({ publicToken, publicDeviceId }: ChargerDetailProp
 
   return (
     <Layout>
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <img
-          src={asset('assets/images/background_2.png')}
-          className="w-full h-full object-cover"
-          alt=""
-          aria-hidden="true"
-        />
-      </div>
       <div className="relative z-10 max-w-2xl mx-auto space-y-3 pb-8">
         {/* Header */}
         <div className="flex items-center space-x-3">
@@ -325,7 +317,14 @@ export function ChargerDetail({ publicToken, publicDeviceId }: ChargerDetailProp
         />
 
         {/* Tab Content */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div
+          className={
+            // Các tab này tự chia thẻ: không bọc thêm một thẻ ngoài.
+            ['overview', 'settings'].includes(activeTab)
+              ? ''
+              : 'bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6'
+          }
+        >
           {activeTab === 'overview' && (
             <ChargerOverviewTab
               online={isDeviceOnline}
@@ -543,7 +542,7 @@ export function ChargerOverviewTab({
           <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600">
             Dữ liệu thô
           </summary>
-          <div className="mt-2 p-3 bg-gray-50 rounded-xl font-mono text-xs break-all">
+          <div className="mt-2 p-3 bg-gray-50 rounded-lg font-mono text-xs break-all">
             {latest.raw}
           </div>
         </details>
@@ -683,7 +682,7 @@ export function ChargerSettingsTab({
       <LocalSourceNotice src={latest?.src} />
 
       {/* Điện áp sạc */}
-      <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <h4 className="text-base font-semibold text-gray-900 mb-4">
           Điện áp sạc
         </h4>
@@ -709,7 +708,7 @@ export function ChargerSettingsTab({
                   setVbatInput(e.target.value);
                   validateVbat(e.target.value);
                 }}
-                className={`w-24 px-3 py-2 text-right border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                className={`h-12 w-28 px-3 text-right border rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                   vbatError ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -731,7 +730,7 @@ export function ChargerSettingsTab({
               </span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="w-24 px-3 py-2 text-right bg-gray-100 border border-gray-200 rounded-lg text-sm font-medium text-gray-600">
+              <span className="flex h-12 w-28 items-center justify-end px-3 bg-gray-100 border border-gray-200 rounded-lg text-base font-medium text-gray-600">
                 {appliedVbat === null ? '---' : appliedVbat.toFixed(1)}
               </span>
               <span className="text-sm text-gray-500 w-8">(V)</span>
@@ -741,7 +740,7 @@ export function ChargerSettingsTab({
       </div>
 
       {/* Dòng sạc */}
-      <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <h4 className="text-base font-semibold text-gray-900 mb-4">Dòng sạc</h4>
         <div className="border-t border-gray-200 pt-4 space-y-4">
           {/* Cài đặt */}
@@ -765,7 +764,7 @@ export function ChargerSettingsTab({
                   setIbatInput(e.target.value);
                   validateIbat(e.target.value);
                 }}
-                className={`w-24 px-3 py-2 text-right border rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                className={`h-12 w-28 px-3 text-right border rounded-lg text-base font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                   ibatError ? 'border-red-500' : 'border-gray-300'
                 }`}
               />
@@ -787,7 +786,7 @@ export function ChargerSettingsTab({
               </span>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="w-24 px-3 py-2 text-right bg-gray-100 border border-gray-200 rounded-lg text-sm font-medium text-gray-600">
+              <span className="flex h-12 w-28 items-center justify-end px-3 bg-gray-100 border border-gray-200 rounded-lg text-base font-medium text-gray-600">
                 {appliedIbat === null ? '---' : appliedIbat.toFixed(1)}
               </span>
               <span className="text-sm text-gray-500 w-8">(A)</span>
@@ -797,7 +796,7 @@ export function ChargerSettingsTab({
       </div>
 
       {/* Phiên bản firmware */}
-      <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <h4 className="text-base font-semibold text-gray-900 mb-4">Phiên bản</h4>
         <div className="border-t border-gray-200 pt-4 space-y-4">
           <div className="flex items-center justify-between">
@@ -821,7 +820,7 @@ export function ChargerSettingsTab({
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
+          className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
         >
           {isSaving ? (
             <LoadingSpinner size="sm" className="text-white" />

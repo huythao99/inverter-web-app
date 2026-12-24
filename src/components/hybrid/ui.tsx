@@ -3,8 +3,7 @@ import { CARD } from './styles';
 import type { ReactNode } from 'react';
 import { ChevronDown, Clock, Undo2, X } from 'lucide-react';
 
-// Khối giao diện dùng chung cho các tab của hybrid (cùng kiểu thẻ kính mờ
-// trên nền background_2 như app).
+// Khối giao diện dùng chung cho các tab của hybrid (cùng kiểu thẻ với app).
 
 export function GlassCard({
   title,
@@ -121,7 +120,7 @@ export function Sheet({
   return (
     <div className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center ${z}`} onClick={onClose}>
       <div
-        className="bg-white w-full sm:max-w-lg sm:mx-4 rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto"
+        className="bg-white w-full sm:max-w-lg sm:mx-4 rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 bg-white flex items-start justify-between gap-3 p-5 border-b border-gray-100">
@@ -154,7 +153,7 @@ export function ConfirmDialog({ ask, onResult }: { ask: ConfirmAsk; onResult: (o
         onResult(false);
       }}
     >
-      <div className="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">{ask.title}</h3>
         <p className="text-gray-600 whitespace-pre-line">{ask.text}</p>
         {ask.list && (

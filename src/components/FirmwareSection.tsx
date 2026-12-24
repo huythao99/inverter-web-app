@@ -118,7 +118,7 @@ function UpdateButton({
     <button
       onClick={onClick}
       disabled={!enabled || pending}
-      className={`w-full py-3 rounded-xl font-semibold transition-colors flex items-center justify-center ${
+      className={`w-full py-3 rounded-lg font-semibold transition-colors flex items-center justify-center ${
         enabled ? `${color} text-white` : 'bg-gray-300 text-gray-500 cursor-not-allowed'
       }`}
     >
@@ -364,7 +364,7 @@ export function FirmwareSection({
             : 'Đã là bản mới nhất';
 
   return (
-    <div className="bg-gray-50 rounded-xl p-4 shadow-sm">
+    <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
       <h4 className="text-base font-semibold text-gray-900 mb-4 flex items-center justify-between">
         <span>Firmware</span>
         <button

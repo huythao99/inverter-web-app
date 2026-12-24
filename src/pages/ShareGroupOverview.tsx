@@ -181,7 +181,7 @@ export function ShareGroupOverview() {
                 </span>
               </div>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-4">
-                <Stat label="Đang xả" value={w(sum((m) => m.live?.gridTiePower))} color="#2a78d6" />
+                <Stat label="Đang xả" value={w(sum((m) => m.live?.gridTiePower))} color="#1D8DFD" />
                 <Stat label="Lấy lưới" value={w(avg((m) => m.live?.gridPower))} color="#eb6834" />
                 <Stat label="Tổng tải chia" value={o.enabled ? w(o.poolWatts) : '–'} />
                 <Stat label="Xả hôm nay" value={kwh(o.totals.todayGeneratedKwh)} />
@@ -337,7 +337,7 @@ function MemberCard({ m, color, enabled }: { m: ShareOverviewMember; color: stri
       </div>
       {progress != null && (
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-          <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: '#2a78d6' }} />
+          <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: '#1D8DFD' }} />
         </div>
       )}
       <div className="mt-3 grid grid-cols-3 gap-3">

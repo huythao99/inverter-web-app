@@ -54,7 +54,7 @@ export const KIND_TONE: Record<DeviceKind, { bg: string; fg: string; label: stri
 
 export function DeviceKindTile({ kind, size = 'md' }: { kind: DeviceKind; size?: 'sm' | 'md' | 'lg' }) {
   const t = KIND_TONE[kind];
-  const box = size === 'lg' ? 'h-12 w-12 rounded-xl' : size === 'sm' ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-xl';
+  const box = size === 'lg' ? 'h-12 w-12 rounded-lg' : size === 'sm' ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-lg';
   const ico = size === 'lg' ? 'h-7 w-7' : size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
   return (
     <span className={`inline-flex shrink-0 items-center justify-center ${box} ${t.bg} ${t.fg}`}>

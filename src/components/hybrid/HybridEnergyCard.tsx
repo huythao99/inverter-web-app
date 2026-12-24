@@ -46,7 +46,7 @@ export function HybridEnergyCard({
               type="button"
               onClick={() => setPeriod(t.k)}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                period === t.k ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                period === t.k ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               {t.label}
@@ -64,7 +64,7 @@ export function HybridEnergyCard({
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {items.map((it) => (
-          <div key={it.label} className="rounded-xl bg-gray-50 p-3 text-center">
+          <div key={it.label} className="rounded-lg border border-gray-200 bg-white p-3 text-center">
             <p className="text-xs text-gray-500">{it.label}</p>
             <p className={`text-lg font-bold tabular-nums ${it.cls}`}>
               {loading ? '…' : kwh(it.v ?? 0)}

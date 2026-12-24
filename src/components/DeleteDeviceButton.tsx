@@ -41,7 +41,7 @@ export function DeleteDeviceButton({
       </button>
       {open && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-xl">
+          <div className="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl">
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Xóa thiết bị?</h3>
             <p className="text-gray-600 mb-6">
               Bạn có chắc chắn muốn xóa thiết bị "{deviceName}"? Thiết bị sẽ bị ngắt kết nối,

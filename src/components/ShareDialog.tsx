@@ -146,7 +146,7 @@ export function ShareDialog({ kind, deviceId, deviceName, onClose }: ShareDialog
       onClick={onClose}
     >
       <div
-        className="bg-white w-full sm:max-w-md sm:mx-4 rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto"
+        className="bg-white w-full sm:max-w-md sm:mx-4 rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Chia sẻ quyền xem"
@@ -195,7 +195,7 @@ export function ShareDialog({ kind, deviceId, deviceName, onClose }: ShareDialog
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="email@vidu.com"
-                    className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="h-12 flex-1 min-w-0 px-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
                     type="submit"

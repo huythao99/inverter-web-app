@@ -83,10 +83,17 @@ export function PowerField({
         {canUndo && <UndoButton label={field.label} onClick={onUndo} />}
         {pending && <PendingBadge />}
       </div>
-      {field.modes && <p className="text-xs text-gray-500">{field.hint}</p>}
+      {(field.modes || field.key === 'PMAXOG') && <p className="text-xs text-gray-500">{field.hint}</p>}
       <div className="mt-1.5 flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <NumInput value={value} field={field} error={error} inputRef={inputRef} onChange={onChange} onCommit={onCommit} />
+          <NumInput
+            value={value}
+            field={field}
+            error={error}
+            inputRef={inputRef}
+            onChange={onChange}
+            onCommit={onCommit}
+          />
         </div>
         {action}
       </div>

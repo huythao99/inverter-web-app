@@ -10,13 +10,15 @@ import {
   HWTEST_HINT,
   HWTEST_TEXT,
   LADDER_KEYS,
-  LIMIT_KEYS,
   MODE_LABEL,
   NAK_LABEL,
   READONLY,
   configFromCfg,
+  fieldLabel,
   fieldText,
+  hasPmaxog,
   isHwTest,
+  limitKeys,
   modeEffect,
   modeFields,
   modeUsesKey,
@@ -57,6 +59,7 @@ export function HybridSettings({
   // $CFG mới nhất: live MQTT trước, rồi API.
   const cfg = latest?.cfg ?? setting.cfg ?? null;
   // STM32 5.4.37: trần PMAX / PCMAX theo hệ pin ($ADV SYS, BE gửi kèm).
+  const limits = limitKeys(cfg);
   const cap = setting.powerCap ?? powerCap(setting.sys);
   // Lịch theo giờ (§14) đang bật: PMAX / VEXP do lịch đặt — chỉ xem, lấy số máy đang chạy.
   const scheduled = !!setting.hourly?.en;
@@ -93,6 +96,7 @@ export function HybridSettings({
   const [rowFail, setRowFail] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLInputElement | null>());
   const { ask, dialog } = useConfirm();
+  const labelOf = (k: HybridNumberKey) => fieldLabel(k, cfg, mode);
 
   const reset = () => {
     setMode(effective.MODE);
@@ -155,7 +159,7 @@ export function HybridSettings({
   const changes = changesOf(parsed);
   const changeCount = Object.keys(changes).length;
 
-  const order: HybridNumberKey[] = [...modeFields(mode).map((f) => f.key), ...LADDER_KEYS, ...LIMIT_KEYS];
+  const order: HybridNumberKey[] = [...modeFields(mode).map((f) => f.key), ...LADDER_KEYS, ...limits];
   const firstError = order.find((k) => errors[k]) ?? (Object.keys(errors)[0] as HybridNumberKey | undefined);
 
   const save = useMutation({
@@ -296,7 +300,7 @@ export function HybridSettings({
   /** Mở mục chứa ô, cuộn tới và đặt con trỏ vào ô. */
   const jumpTo = (key: HybridNumberKey) => {
     if (LADDER_KEYS.includes(key)) setLadderOpen(true);
-    if (LIMIT_KEYS.includes(key)) setLimitsOpen(true);
+    if (limits.includes(key)) setLimitsOpen(true);
     requestAnimationFrame(() => {
       const el = refs.current.get(key);
       el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -328,7 +332,7 @@ export function HybridSettings({
   const canUndo = (k: HybridNumberKey) => edited.has(k) && parsed[k] !== effective[k];
   const inputProps = (k: HybridNumberKey) => ({
     value: textOf(k),
-    field: FIELD[k],
+    field: { ...FIELD[k], label: labelOf(k) },
     error: errors[k],
     inputRef: (el: HTMLInputElement | null) => {
       refs.current.set(k, el);
@@ -341,7 +345,7 @@ export function HybridSettings({
   });
   const bySchedule = (k: HybridNumberKey) => (
     <div key={k} className="flex items-center justify-between gap-3">
-      {k === 'PMAX' && <span className="text-sm text-gray-700">{FIELD[k].label}</span>}
+      {k === 'PMAX' && <span className="text-sm text-gray-700">{labelOf(k)}</span>}
       <span className="text-sm text-gray-500 text-right">
         <span className="font-semibold tabular-nums text-gray-700">
           {k === 'PMAX' ? fmtWatt(effective.PMAX) : fmtVolt(effective.VEXP)}
@@ -371,14 +375,16 @@ export function HybridSettings({
   const touched = (keys: HybridNumberKey[]) =>
     keys.some((k) => edited.has(k) || errors[k] || pendingKeys.has(k) || parsed[k] !== effective[k]);
   const ladderShown = ladderOpen ?? (LADDER_KEYS.some((k) => modeUsesKey(mode, k)) || touched(LADDER_KEYS));
-  const limitsShown = limitsOpen ?? touched(LIMIT_KEYS);
+  const limitsShown = limitsOpen ?? touched(limits);
 
   const local = setting.src === 'LOCAL' || cfg?.SRC === 'LOCAL';
   // Lỗi có khóa hiện ngay tại hàng đó (nakOf); ở đây chỉ lỗi chung.
   const nak = setting.lastNak && !setting.lastNak.of.startsWith('CMD') && !setting.lastNak.key ? setting.lastNak : null;
   const notices = [
     ...(local ? ['Máy đang chỉnh tại chỗ: trên máy chọn "Cai dat tu = APP" để áp dụng cài đặt từ web.'] : []),
-    ...(scheduled ? ['Lịch theo giờ đang bật: Công suất tối đa và Mức giữ áp pin do lịch đặt (sửa ở tab Lịch).'] : []),
+    ...(scheduled
+      ? [`Lịch theo giờ đang bật: ${labelOf('PMAX')} và ${labelOf('VEXP')} do lịch đặt (sửa ở tab Lịch).`]
+      : []),
     ...(nak
       ? [
           `Máy từ chối${nak.key ? ` ${FIELD[nak.key as HybridNumberKey]?.label ?? nak.key}` : ''}: ${NAK_LABEL[nak.err] ?? nak.err}`,
@@ -435,7 +441,7 @@ export function HybridSettings({
       <section className={`${CARD} px-4 sm:px-5 divide-y divide-gray-100`}>
         <Collapsible
           title="Ngưỡng điện áp pin"
-          summary={`Ngắt xả ${fmtVolt(parsed.VCUT)} · chạy lại ${fmtVolt(parsed.VRES)} · dừng xả ${fmtVolt(parsed.VEXP)}`}
+          summary={`Ngắt xả ${fmtVolt(parsed.VCUT)} · chạy lại ${fmtVolt(parsed.VRES)} · ${mode === 'LOADHOLD' ? 'sạc bù dưới' : 'dừng xả'} ${fmtVolt(parsed.VEXP)}`}
           open={ladderShown}
           onToggle={() => setLadderOpen(!ladderShown)}
           badge={LADDER_KEYS.some((k) => pendingKeys.has(k)) ? <PendingBadge /> : undefined}
@@ -466,12 +472,16 @@ export function HybridSettings({
         </Collapsible>
         <Collapsible
           title="Giới hạn công suất"
-          summary={`Phát tối đa ${fmtWatt(parsed.PMAX)} · sạc tối đa ${fmtWatt(parsed.PCMAX)}`}
+          summary={`${
+            hasPmaxog(cfg)
+              ? `Hòa lưới ${fmtWatt(parsed.PMAX)} · độc lập ${fmtWatt(parsed.PMAXOG)}`
+              : `Phát tối đa ${fmtWatt(parsed.PMAX)}`
+          } · sạc tối đa ${fmtWatt(parsed.PCMAX)}`}
           open={limitsShown}
           onToggle={() => setLimitsOpen(!limitsShown)}
-          badge={LIMIT_KEYS.some((k) => pendingKeys.has(k)) ? <PendingBadge /> : undefined}
+          badge={limits.some((k) => pendingKeys.has(k)) ? <PendingBadge /> : undefined}
         >
-          <div className="space-y-4">{LIMIT_KEYS.map(powerField)}</div>
+          <div className="space-y-4">{limits.map(powerField)}</div>
         </Collapsible>
         <Collapsible
           title="Thông tin máy"
@@ -520,7 +530,7 @@ export function HybridSettings({
             >
               {save.isPending && <RefreshCw className="w-4 h-4 animate-spin" />}
               {firstError
-                ? `${Object.keys(errors).length > 1 ? `Còn ${Object.keys(errors).length} lỗi` : 'Sửa lỗi'}: ${FIELD[firstError]?.label ?? firstError} ›`
+                ? `${Object.keys(errors).length > 1 ? `Còn ${Object.keys(errors).length} lỗi` : 'Sửa lỗi'}: ${labelOf(firstError)} ›`
                 : changeCount > 1
                   ? `Áp dụng tất cả (${changeCount})`
                   : 'Áp dụng'}

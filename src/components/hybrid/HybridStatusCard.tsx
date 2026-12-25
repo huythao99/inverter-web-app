@@ -13,6 +13,7 @@ import {
   ST_LABEL,
   faultNotes,
   gridOpenSuspect,
+  holdChargeText,
   isBypass,
   isHwTest,
   isPowerOff,
@@ -94,6 +95,7 @@ export function HybridStatusCard({
   const bypass = isBypass(t.IST) && !hwTest;
   const rfastBursts = useRfastBursts(rfastOf(t));
   const nearLock = !locked && rfastBursts >= RFAST_WARN_COUNT;
+  const holdCharge = hwTest ? null : holdChargeText(t);
   const gridOpen = !hwTest && gridOpenSuspect(t);
   const sched = scheduleLine(latest?.hourly, latest?.sched, src);
   const stopped = t.ST === 'STOP';
@@ -164,6 +166,7 @@ export function HybridStatusCard({
       </div>
 
       {bypass && !hasFault && <p className="mt-3 text-xs text-amber-700">{bypassHint(t, latest?.cfg)}</p>}
+      {holdCharge && !hasFault && <p className="mt-3 text-xs text-blue-700">{holdCharge}</p>}
       {gridOpen && (
         <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />

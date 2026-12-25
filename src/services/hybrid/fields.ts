@@ -30,9 +30,9 @@ export const FIELDS: FieldDef[] = [
     label: 'Mức giữ áp pin (hòa lưới)',
     unit: 'V',
     step: 0.1,
-    hint: 'Bám tải: pin dưới mức này máy thôi xả và nghỉ, tải dùng điện lưới; pin vượt mức này 1 % thì chạy lại. Các chế độ hòa lưới khác: máy giữ pin quanh mức này, thấp hơn thì sạc bù từ lưới (tối đa 500 W, không quá Công suất sạc tối đa; đặt bằng Pin ngắt xả để tắt).',
+    hint: 'Bám tải: pin dưới mức này máy thôi xả và nghỉ, tải dùng điện lưới; pin vượt mức này 1 % thì chạy lại. Các chế độ hòa lưới khác (kể cả Bám tải + sạc bù): máy giữ pin quanh mức này, thấp hơn thì sạc bù từ lưới (tối đa 500 W, không quá Công suất sạc tối đa; đặt bằng Pin ngắt xả để tắt).',
     // STM32 5.4.32+: mọi chế độ nối lưới đều theo mức này (5.4.39: cả lúc khởi động).
-    modes: ['LOAD', 'CHG', 'EXPORT', 'ACCOUPLE', 'LOADACC'],
+    modes: ['LOAD', 'CHG', 'EXPORT', 'ACCOUPLE', 'LOADACC', 'LOADHOLD'],
   },
   {
     key: 'PIMP',
@@ -40,7 +40,7 @@ export const FIELDS: FieldDef[] = [
     unit: 'W',
     step: 10,
     hint: 'Mức lấy từ lưới khi bám tải',
-    modes: ['LOAD', 'LOADACC'],
+    modes: ['LOAD', 'LOADACC', 'LOADHOLD'],
   },
   {
     key: 'PCHG',
@@ -74,6 +74,14 @@ export const FIELDS: FieldDef[] = [
     hint: '500 – 6000 W (pin 12/24/36 V: 1500/3000/4500 W)',
   },
   {
+    // STM32 5.4.43+, chỉ khi $CFG có PMAXOG (xem limitKeys).
+    key: 'PMAXOG',
+    label: 'Công suất tối đa khi chạy độc lập',
+    unit: 'W',
+    step: 100,
+    hint: 'Mất lưới mà tải vượt mức này thì điện áp ra sẽ sụt.',
+  },
+  {
     key: 'PCMAX',
     label: 'Công suất sạc tối đa',
     unit: 'W',
@@ -90,7 +98,27 @@ export const FIELD: Record<HybridNumberKey, FieldDef> = Object.fromEntries(FIELD
 /** Thang điện áp pin, hiển thị từ trên xuống. */
 export const LADDER_KEYS: HybridNumberKey[] = ['VEXP', 'VRES', 'VCUT'];
 /** Giới hạn công suất chung cho mọi chế độ. */
-export const LIMIT_KEYS: HybridNumberKey[] = ['PMAX', 'PCMAX'];
+export const LIMIT_KEYS: HybridNumberKey[] = ['PMAX', 'PMAXOG', 'PCMAX'];
+
+/**
+ * STM32 5.4.43+ ($CFG có PMAXOG): PMAX chỉ còn là giới hạn khi hòa lưới, PMAXOG
+ * là giới hạn khi chạy độc lập. Máy cũ: một ô PMAX chung, không gửi PMAXOG.
+ */
+export const hasPmaxog = (cfg?: { PMAXOG?: string } | null) => num(cfg?.PMAXOG) !== undefined;
+export const limitKeys = (cfg?: HinvlfFrame | null) => LIMIT_KEYS.filter((k) => k !== 'PMAXOG' || hasPmaxog(cfg));
+
+/** Tên ô theo máy và chế độ đang chọn. */
+export function fieldLabel(key: HybridNumberKey, cfg?: HinvlfFrame | null, mode?: HybridMode): string {
+  if (key === 'PMAX' && hasPmaxog(cfg)) return 'Công suất tối đa khi hòa lưới';
+  if (key === 'VEXP' && mode === 'LOADHOLD') return 'Sạc bù khi pin dưới';
+  return FIELD[key].label;
+}
+
+/** Dòng giải thích dưới tên ô (mức áp pin nói đúng chế độ đang chọn). */
+export const fieldHint = (key: HybridNumberKey, mode?: HybridMode): string =>
+  key === 'VEXP' && mode === 'LOADHOLD'
+    ? 'Pin trên mức này: xả pin bám tải. Pin dưới mức này: lấy điện lưới sạc bù (tối đa 500 W, không quá Công suất sạc tối đa) để giữ pin ở đúng mức này.'
+    : FIELD[key].hint;
 
 /** Ô công suất riêng của chế độ (thang điện áp và giới hạn để riêng). */
 export const modeFields = (mode?: HybridMode) =>
@@ -110,7 +138,7 @@ export const READONLY: { key: string; label: string; unit?: string }[] = [
   { key: 'VBMAX', label: 'Áp pin tối đa', unit: 'V' },
 ];
 
-/** $CFG -> config (9 tham số ghi được). */
+/** $CFG -> config (các tham số ghi được). */
 export function configFromCfg(cfg?: HinvlfFrame | null): HybridConfig {
   const c: HybridConfig = {};
   if (!cfg) return c;
@@ -160,6 +188,7 @@ export function fieldRange(
   const vbmax = num(cfg?.VBMAX);
   switch (key) {
     case 'PMAX':
+    case 'PMAXOG':
       return [500, cap];
     case 'PCMAX':
       return [100, cap];
@@ -258,12 +287,13 @@ export function rangeHint(
   };
   switch (key) {
     case 'PEXP':
-      return `0 – ${n(c.PMAX)} W (tối đa = Công suất tối đa)`;
+      return `0 – ${n(c.PMAX)} W (tối đa = ${fieldLabel('PMAX', cfg)})`;
     case 'PCHG':
       return `0 – ${n(c.PCMAX)} W (tối đa = Công suất sạc tối đa)`;
     case 'PIMP':
       return '-500 – 500 W · âm = đẩy ra lưới';
     case 'PMAX':
+    case 'PMAXOG':
       return `500 – ${fmtNumber(cap)} W${cap < 6000 ? ' (theo hệ pin)' : ''}`;
     case 'PCMAX':
       return `100 – ${fmtNumber(cap)} W${cap < 6000 ? ' (theo hệ pin)' : ''}`;
@@ -303,6 +333,8 @@ export function modeEffect(mode: HybridMode, c: HybridConfig): string {
     case 'LOAD':
     case 'LOADACC':
       return `Máy hòa lưới và phát theo tải trong nhà (cần CT lưới lắp đúng), giữ pin trên ${fmtVolt(c.VEXP)}.`;
+    case 'LOADHOLD':
+      return `Máy hòa lưới và phát theo tải trong nhà (cần CT lưới lắp đúng). Pin dưới ${fmtVolt(c.VEXP)} thì máy lấy điện lưới sạc bù, tối đa 500 W.`;
     case 'ACCOUPLE':
       return 'Máy không xả pin, chỉ sạc phần điện dư từ inverter PV khác (cần CT lưới).';
   }

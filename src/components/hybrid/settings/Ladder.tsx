@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Wand2 } from 'lucide-react';
 import type { HinvlfFrame, HybridConfig, HybridMode, HybridNumberKey } from '../../../types';
-import { FIELD, LADDER_KEYS, modeUsesKey } from '../../../services/hinvlf';
+import { LADDER_KEYS, fieldHint, fieldLabel, modeUsesKey } from '../../../services/hinvlf';
 import { fmtVolt } from '../../../utils/fmt';
 import { Chip, PendingBadge, UndoButton } from '../ui';
 
@@ -49,15 +49,15 @@ export function Ladder({
         <span className="text-sm font-semibold text-gray-500 tabular-nums">{fmtVolt(cfg?.VCV)}</span>
       </Step>
       {LADDER_KEYS.map((k, i) => {
-        const f = FIELD[k];
+        const label = fieldLabel(k, cfg, mode);
         const used = modeUsesKey(mode, k);
         const err = errors[k] ?? nakOf?.(k);
         const canUndo = edited.has(k) && parsed[k] !== effective[k];
         return (
           <Step
             key={k}
-            label={f.label}
-            desc={f.hint}
+            label={label}
+            desc={fieldHint(k, mode)}
             last={i === LADDER_KEYS.length - 1}
             dot={used ? 'bg-blue-500' : 'bg-gray-300'}
             highlight={used}
@@ -65,7 +65,7 @@ export function Ladder({
               <>
                 {used && <Chip>đang dùng</Chip>}
                 {pending.has(k) && <PendingBadge />}
-                {canUndo && <UndoButton label={f.label} onClick={() => onUndo(k)} />}
+                {canUndo && <UndoButton label={label} onClick={() => onUndo(k)} />}
                 {pulled.includes(k) && <span className="text-[11px] font-semibold text-blue-700">tự chỉnh</span>}
               </>
             }
@@ -81,8 +81,10 @@ export function Ladder({
           <Wand2 className="w-4 h-4 shrink-0" />
           <span>
             Tự chỉnh để giữ đúng thứ tự:{' '}
-            {pulled.map((k) => `${FIELD[k].label} ${fmtVolt(effective[k])} → ${fmtVolt(parsed[k])}`).join(', ')}. Bấm Áp
-            dụng để gửi kèm.
+            {pulled
+              .map((k) => `${fieldLabel(k, cfg, mode)} ${fmtVolt(effective[k])} → ${fmtVolt(parsed[k])}`)
+              .join(', ')}
+            . Bấm Áp dụng để gửi kèm.
           </span>
         </p>
       )}

@@ -17,6 +17,8 @@ export interface ModeDef {
   /** Firmware STM32 tối thiểu (không có = mọi bản). */
   minFw?: string;
   needsCt?: boolean;
+  /** Ẩn hẳn khi máy chưa chắc chạy được (khác: chỉ làm mờ). */
+  hideOld?: boolean;
 }
 
 export const MODES: ModeDef[] = [
@@ -32,6 +34,14 @@ export const MODES: ModeDef[] = [
     desc: 'Bám tải; khi inverter PV khác trong nhà phát dư ra lưới thì sạc pin phần dư',
     minFw: '5.4.10',
     needsCt: true,
+  },
+  {
+    id: 'LOADHOLD',
+    label: 'Bám tải + sạc bù khi pin yếu',
+    desc: 'Bám tải; pin xuống dưới mức đặt thì lấy điện lưới sạc bù (tối đa 500 W) thay vì nghỉ',
+    minFw: '5.4.43',
+    needsCt: true,
+    hideOld: true,
   },
   {
     id: 'EXPORT',
@@ -56,7 +66,7 @@ export const MODES: ModeDef[] = [
 
 /** Nhóm trong bảng chọn chế độ. */
 export const MODE_GROUPS: { title: string; ids: HybridMode[] }[] = [
-  { title: 'Hòa lưới', ids: ['LOAD', 'LOADACC', 'EXPORT'] },
+  { title: 'Hòa lưới', ids: ['LOAD', 'LOADHOLD', 'LOADACC', 'EXPORT'] },
   { title: 'Sạc pin', ids: ['CHG', 'ACCOUPLE'] },
   { title: 'Khác', ids: ['OFFGRID', 'OFF'] },
 ];
@@ -67,6 +77,24 @@ export const MODE_LABEL: Record<string, string> = Object.fromEntries(MODES.map((
 export function modeUnsupported(m: ModeDef, fw?: string | null): string | undefined {
   if (!m.minFw || !fw) return undefined;
   return versionAtLeast(fw, m.minFw) ? undefined : `Cần firmware máy từ ${m.minFw} (đang ${fw})`;
+}
+
+/**
+ * Chế độ có hiện trong bảng chọn không: LOADHOLD chỉ hiện khi biết chắc máy từ
+ * 5.4.43 (máy cũ trả NAK VALUE), hoặc khi đang được chọn.
+ */
+export const modeShown = (m: ModeDef, fw?: string | null, selected?: string) =>
+  !m.hideOld || m.id === selected || (!!fw && !modeUnsupported(m, fw));
+
+/**
+ * LOADHOLD (STM32 5.4.43+): pin dưới mức đặt thì máy hòa lưới và sạc bù, PINV âm
+ * là bình thường. null = không ở tình huống này. 20 W: bỏ qua dao động quanh 0.
+ */
+export function holdChargeText(t: Record<string, string | undefined>): string | null {
+  const pinv = Number.parseFloat(t.PINV ?? '');
+  return (t.MODE ?? '').trim() === 'LOADHOLD' && (t.IST ?? '').trim() === 'GRID' && pinv <= -20
+    ? 'Pin yếu, đang lấy điện lưới sạc bù'
+    : null;
 }
 
 export const CMD_LABEL: Record<HybridCommand, string> = {

@@ -148,8 +148,8 @@ export interface HybridLatest {
   hourly?: { en: boolean; ver: number; slots: { from: string; to: string }[] } | null;
 }
 
-export type HybridMode = 'OFF' | 'OFFGRID' | 'LOAD' | 'CHG' | 'EXPORT' | 'ACCOUPLE' | 'LOADACC';
-export type HybridNumberKey = 'PCHG' | 'PEXP' | 'PIMP' | 'VEXP' | 'VCUT' | 'VRES' | 'PMAX' | 'PCMAX';
+export type HybridMode = 'OFF' | 'OFFGRID' | 'LOAD' | 'CHG' | 'EXPORT' | 'ACCOUPLE' | 'LOADACC' | 'LOADHOLD';
+export type HybridNumberKey = 'PCHG' | 'PEXP' | 'PIMP' | 'VEXP' | 'VCUT' | 'VRES' | 'PMAX' | 'PCMAX' | 'PMAXOG';
 export type HybridConfigKey = 'MODE' | HybridNumberKey;
 export type HybridConfig = { MODE?: HybridMode } & Partial<Record<HybridNumberKey, number>>;
 
@@ -206,7 +206,7 @@ export interface HybridScheduleView {
   synced: boolean;
   slotNow: number;
   limits: { cap: number; vcut?: number; vcv?: number; sys: number | null };
-  cfg: { PMAX?: string; VEXP?: string; PEXP?: string; MODE?: string } | null;
+  cfg: { PMAX?: string; PMAXOG?: string; VEXP?: string; PEXP?: string; MODE?: string } | null;
   src: string | null;
   online: boolean;
   espFw: string | null;

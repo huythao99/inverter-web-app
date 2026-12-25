@@ -13,7 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { HybridMode } from '../../../types';
-import { MODES, MODE_GROUPS, MODE_LABEL, modeUnsupported } from '../../../services/hinvlf';
+import { MODES, MODE_GROUPS, MODE_LABEL, modeShown, modeUnsupported } from '../../../services/hinvlf';
 import type { ModeDef } from '../../../services/hinvlf';
 import { fmtShortTime } from '../../../utils/fmt';
 import { Chip, GlassCard, PendingBadge, Sheet, UndoButton } from '../ui';
@@ -21,6 +21,7 @@ import { Chip, GlassCard, PendingBadge, Sheet, UndoButton } from '../ui';
 const MODE_ICON: Record<HybridMode, typeof Home> = {
   LOAD: Home,
   LOADACC: Home,
+  LOADHOLD: Home,
   EXPORT: Upload,
   ACCOUPLE: BatteryCharging,
   CHG: BatteryCharging,
@@ -66,32 +67,36 @@ export function ModeCard({
       trailing={
         <>
           {pending && <PendingBadge />}
-          <button type="button" onClick={onPick} className="text-sm font-semibold text-blue-700 hover:text-blue-700 px-2 py-1">
+          <button
+            type="button"
+            onClick={onPick}
+            className="text-sm font-semibold text-blue-700 hover:text-blue-700 px-2 py-1"
+          >
             Đổi
           </button>
         </>
       }
     >
       <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={onPick}
-        className="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-1 -m-1 text-left hover:bg-blue-50/50"
-      >
-        <span className="p-2 rounded-lg bg-blue-50 text-blue-700 shrink-0">
-          <Icon className="w-5 h-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-base font-bold text-blue-700">{def?.label ?? 'Chưa rõ'}</span>
-            {changed && <span className="text-xs text-gray-400">(đang là {MODE_LABEL[current ?? ''] ?? '—'})</span>}
-            {def?.needsCt && <Chip>Cần CT lưới</Chip>}
+        <button
+          type="button"
+          onClick={onPick}
+          className="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-1 -m-1 text-left hover:bg-blue-50/50"
+        >
+          <span className="p-2 rounded-lg bg-blue-50 text-blue-700 shrink-0">
+            <Icon className="w-5 h-5" />
           </span>
-          {def && <span className="block text-xs text-gray-500">{def.desc}</span>}
-        </span>
-      </button>
-      {changed && <UndoButton label="chế độ" onClick={onUndo} />}
-      {action}
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="text-base font-bold text-blue-700">{def?.label ?? 'Chưa rõ'}</span>
+              {changed && <span className="text-xs text-gray-400">(đang là {MODE_LABEL[current ?? ''] ?? '—'})</span>}
+              {def?.needsCt && <Chip>Cần CT lưới</Chip>}
+            </span>
+            {def && <span className="block text-xs text-gray-500">{def.desc}</span>}
+          </span>
+        </button>
+        {changed && <UndoButton label="chế độ" onClick={onUndo} />}
+        {action}
       </div>
       {status && <div className="mt-3">{status}</div>}
       {notices.map((n) => (
@@ -125,7 +130,9 @@ export function ModePicker({
             <div className="space-y-1.5">
               {g.ids.map((id) => {
                 const m = modeDef(id);
-                return m ? <ModeOption key={id} m={m} selected={mode === id} fw={fw} onSelect={onSelect} /> : null;
+                return m && modeShown(m, fw, mode) ? (
+                  <ModeOption key={id} m={m} selected={mode === id} fw={fw} onSelect={onSelect} />
+                ) : null;
               })}
             </div>
           </div>

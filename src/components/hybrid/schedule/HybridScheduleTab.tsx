@@ -7,7 +7,7 @@ import type { HybridHourlySchedule, HybridHourlySlot, HybridScheduleView } from 
 import { LoadingSpinner } from '../../LoadingSpinner';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT } from '../styles';
 import { useConfirm } from '../useConfirm';
-import { vexpBelowText } from '../../../services/hinvlf';
+import { hasPmaxog, vexpBelowText } from '../../../services/hinvlf';
 
 const MAX_SLOTS = 6;
 
@@ -264,7 +264,7 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
   ) => (
     <div className="grid grid-cols-2 gap-2">
       <label className="text-xs text-gray-600">
-        CS tối đa (W)
+        CS tối đa{hasPmaxog(view.cfg) ? ' khi hòa lưới' : ''} (W)
         <input
           type="number"
           inputMode="numeric"
@@ -312,7 +312,9 @@ export function HybridScheduleTab({ deviceId, onOpenUpdate }: { deviceId: string
             </h4>
             <p className="mt-1 text-xs text-gray-500">
               Đổi Công suất tối đa và Mức giữ áp pin theo giờ trong ngày (giờ Việt Nam). Bộ điều khiển tự áp theo giờ,
-              kể cả khi mất Internet. Chỉ chạy khi trên máy chọn "Cai dat tu = APP".
+              kể cả khi mất Internet.
+              {hasPmaxog(view.cfg) && ' Lịch chỉ đổi công suất khi hòa lưới, không đổi mức khi chạy độc lập.'} Chỉ chạy
+              khi trên máy chọn "Cai dat tu = APP".
             </p>
           </div>
           <label className={`inline-flex items-center gap-2 shrink-0 ${local ? 'opacity-50' : 'cursor-pointer'}`}>

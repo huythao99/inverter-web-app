@@ -146,7 +146,7 @@ export function ShareGroupEditor() {
               <label className="flex items-center justify-between gap-3">
                 <span>
                   <span className="block text-sm font-medium text-gray-700">Bật chia sẻ</span>
-                  <span className="block text-xs text-gray-500">Tắt để tạm dừng, các máy chạy theo cài đặt / lịch riêng.</span>
+                  <span className="block text-xs text-gray-500">Mỗi máy không vượt mức trong lịch đang chạy, ngoài lịch thì theo cài đặt. Tắt để các máy chạy riêng.</span>
                 </span>
                 <button
                   type="button"

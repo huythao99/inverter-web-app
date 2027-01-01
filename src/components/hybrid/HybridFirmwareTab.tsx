@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircuitBoard, Cpu, RefreshCw, Sparkles } from 'lucide-react';
-import { getHybridFirmware, updateHybridEsp, updateHybridStm } from '../../services/api';
+import { CircuitBoard, Cpu, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
+import { getHybridFirmware, restartHybrid, updateHybridEsp, updateHybridStm } from '../../services/api';
 import type { FirmwareRelease } from '../../types';
 import { useOtaStatus } from '../../hooks/useOtaStatus';
 import type { OtaStatus } from '../../hooks/useOtaStatus';
@@ -9,6 +9,7 @@ import { OTA_TERMINAL, STM_OTA_LABEL, STM_OTA_REASON, stmOtaMessage, stmOtaPerce
 import { fmtDate } from '../../utils/fmt';
 import { LoadingSpinner } from '../LoadingSpinner';
 import { GlassCard } from './ui';
+import { useConfirm } from './useConfirm';
 
 // ---------------------------------------------------------------------------
 // "Cập nhật" tab of a hybrid: the ESP32 controller and the STM32 power board,
@@ -178,6 +179,14 @@ export function HybridFirmwareTab({ deviceId, isOnline }: { deviceId: string; is
     onError: (e) => setStmNote({ error: true, text: errorText(e, 'Không gửi được lệnh cập nhật') }),
   });
 
+  const { ask, dialog } = useConfirm();
+  const restartMutation = useMutation({
+    mutationFn: () => restartHybrid(deviceId),
+    onMutate: () => setEspNote(null),
+    onSuccess: () => setEspNote({ error: false, text: 'Đã gửi lệnh, thiết bị sẽ khởi động lại trong vài giây.' }),
+    onError: (e) => setEspNote({ error: true, text: errorText(e, 'Không gửi được lệnh khởi động lại') }),
+  });
+
   useNoAnswer(espSince, espOta, useCallback(() => {
     setEspSince(null);
     setEspNote({ error: true, text: 'Thiết bị không phản hồi. Kiểm tra thiết bị đang online rồi thử lại.' });
@@ -281,6 +290,7 @@ export function HybridFirmwareTab({ deviceId, isOnline }: { deviceId: string; is
           <RefreshCw className={`w-4 h-4 ${query.isFetching ? 'animate-spin' : ''}`} /> Làm mới
         </button>
       </div>
+      {dialog}
 
       <Card icon={<Cpu className="w-5 h-5 text-blue-700" />} title="Bộ điều khiển (ESP32)">
         <Row label="Phiên bản hiện tại" value={esp.currentVersion ?? '---'} />
@@ -301,6 +311,22 @@ export function HybridFirmwareTab({ deviceId, isOnline }: { deviceId: string; is
           );
           if (ok) espMutation.mutate();
         }, 'bg-blue-600 hover:bg-blue-700')}
+        {esp.canRestart && (
+          <button
+            onClick={async () => {
+              const ok = await ask({
+                title: 'Khởi động lại bộ điều khiển?',
+                text: 'Mất kết nối khoảng 30 giây. Máy vẫn chạy theo cài đặt đang có, lịch được giữ nguyên.',
+                ok: 'Khởi động lại',
+              });
+              if (ok) restartMutation.mutate();
+            }}
+            disabled={!isOnline || espBusy || stmBusy || restartMutation.isPending}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 py-3 font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RotateCcw className="h-4 w-4" /> Khởi động lại thiết bị
+          </button>
+        )}
         {espNote && <p className={`text-sm ${espNote.error ? 'text-red-600' : 'text-blue-700'}`}>{espNote.text}</p>}
         {espOta && (
           <Progress

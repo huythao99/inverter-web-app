@@ -629,6 +629,11 @@ export const updateHybridEsp = async (
   return response.data;
 };
 
+// Khởi động lại bộ điều khiển (ESP32 >= 1.3.15), máy vẫn chạy. 1 lần / phút.
+export const restartHybrid = async (deviceId: string): Promise<void> => {
+  await api.post(`/hybrids/${deviceId}/restart`);
+};
+
 export const updateHybridStm = async (
   deviceId: string
 ): Promise<{ targetVersion: string; crc32: string }> => {

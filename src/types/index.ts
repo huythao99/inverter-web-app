@@ -322,6 +322,8 @@ export interface HybridFirmwareOverview {
     currentVersion: string | null;
     targetVersion: string | null;
     updateAvailable: boolean;
+    /** ESP32 >= 1.3.15: nhận lệnh khởi động lại từ xa. */
+    canRestart?: boolean;
     releases: FirmwareRelease[];
   };
   stm: {

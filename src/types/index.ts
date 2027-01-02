@@ -297,7 +297,9 @@ export type HybridBmsState =
 
 export interface HybridBms {
   espSupported: boolean;
-  /** false = không có gì để hiện (ẩn tab). */
+  minEspFw: string;
+  espFw: string | null;
+  /** false = chưa từng thấy BMS hay mạch đọc BMS. */
   show: boolean;
   state: HybridBmsState;
   online: boolean;

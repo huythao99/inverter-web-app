@@ -20,7 +20,6 @@ import { useViewAccess } from '../services/viewAccess';
 import type { ViewAccess } from '../services/viewAccess';
 import {
   deleteHybrid,
-  getHybridBms,
   getHybridDevice,
   getHybridEnergy,
   getHybridLatest,
@@ -91,15 +90,6 @@ export function HybridDetail() {
     enabled: !!deviceId,
   });
 
-  // Tab "Pin" chỉ hiện với máy có BMS (hoặc mạch đọc BMS).
-  const bmsQuery = useQuery({
-    queryKey: ['hybrid-bms', deviceId],
-    queryFn: () => getHybridBms(deviceId!),
-    enabled: !!deviceId,
-    refetchInterval: 60_000,
-    retry: false,
-  });
-
   const commandMutation = useMutation({
     mutationFn: (cmd: HybridCommand) => sendHybridCommand(deviceId!, cmd),
     onSuccess: () => {
@@ -152,7 +142,7 @@ export function HybridDetail() {
   // Technician with "view": no settings / update screens.
   const tabs = [
     { id: 'overview' as TabType, label: 'Tổng quan', icon: BarChart3 },
-    ...(bmsQuery.data?.show ? [{ id: 'battery' as TabType, label: 'Pin', icon: BatteryMedium }] : []),
+    { id: 'battery' as TabType, label: 'Pin', icon: BatteryMedium },
     { id: 'chart' as TabType, label: 'Biểu đồ', icon: BarChart2 },
     ...(readOnly
       ? []

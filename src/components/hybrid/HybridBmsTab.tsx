@@ -12,7 +12,7 @@ import { useConfirm } from './useConfirm';
 const PAUSE_MIN = 10;
 
 const STATE: Record<HybridBmsState, { text: string; tone: 'ok' | 'wait' | 'bad' }> = {
-  none: { text: 'Chưa có BMS', tone: 'wait' },
+  none: { text: 'Chưa thấy mạch đọc BMS', tone: 'wait' },
   device_offline: { text: 'Thiết bị đang offline', tone: 'bad' },
   board_lost: { text: 'Mạch đọc BMS không trả lời', tone: 'bad' },
   no_bms: { text: 'Chưa chọn BMS', tone: 'wait' },
@@ -114,6 +114,42 @@ function Values({ d }: { d: HybridBms }) {
   );
 }
 
+/** Chưa từng thấy mạch đọc BMS: còn thiếu bước nào. */
+function SetupSteps({ d }: { d: HybridBms }) {
+  const steps: { ok: boolean; text: string }[] = [
+    { ok: d.online, text: d.online ? 'Thiết bị đang online' : 'Thiết bị đang offline: cấp nguồn và kết nối WiFi' },
+    {
+      ok: d.espSupported,
+      text: d.espSupported
+        ? `Bộ điều khiển đã có firmware ${d.espFw}`
+        : `Cập nhật bộ điều khiển lên ${d.minEspFw} trở lên ở tab Cập nhật${d.espFw ? ` (đang ${d.espFw})` : ''}`,
+    },
+    { ok: false, text: 'Gắn mạch đọc BMS qua Bluetooth vào bộ điều khiển (4 dây: TX, RX, 5V, GND)' },
+  ];
+  return (
+    <div className="mt-2">
+      <p className="text-sm text-gray-500">
+        Máy cần thêm một mạch đọc BMS để xem số liệu pin và chọn BMS tại đây. Các bước:
+      </p>
+      <ol className="mt-3 space-y-2">
+        {steps.map((s, i) => (
+          <li key={i} className="flex items-start gap-2 text-sm">
+            <span
+              className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                s.ok ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {s.ok ? '✓' : i + 1}
+            </span>
+            <span className={s.ok ? 'text-gray-500' : 'text-gray-900'}>{s.text}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm text-gray-500">Gắn xong, nút &quot;Tìm BMS&quot; tự hiện ở đây sau khoảng 1 phút.</p>
+    </div>
+  );
+}
+
 /** Tab "Pin": số liệu BMS, chọn BMS Bluetooth, tạm nhả BMS cho app JK. */
 export function HybridBmsTab({ deviceId, readOnly }: { deviceId: string; readOnly: boolean }) {
   const queryClient = useQueryClient();
@@ -179,6 +215,7 @@ export function HybridBmsTab({ deviceId, readOnly }: { deviceId: string; readOnl
             )}
           </>
         )}
+        {d.state === 'none' && <SetupSteps d={d} />}
         {HELP[d.state] && <p className="mt-2 text-sm text-gray-500">{HELP[d.state]}</p>}
 
         {canAct && (

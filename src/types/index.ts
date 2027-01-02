@@ -282,6 +282,59 @@ export interface HybridHwtest {
   nak: { err: string; text: string; at: string } | null;
 }
 
+/** GET /hybrids/{id}/bms (ESP32 >= 1.3.16 + mạch esp32-ble-bms, hoặc BMS qua CAN). */
+export type HybridBmsState =
+  | 'none'
+  | 'device_offline'
+  | 'board_lost'
+  | 'no_bms'
+  | 'scanning'
+  | 'connecting'
+  | 'waiting'
+  | 'paused'
+  | 'ok'
+  | 'offline';
+
+export interface HybridBms {
+  espSupported: boolean;
+  /** false = không có gì để hiện (ẩn tab). */
+  show: boolean;
+  state: HybridBmsState;
+  online: boolean;
+  /** null = BMS không đọc qua mạch Bluetooth. */
+  board: { fw: string | null; mac: string | null; model: string | null; rssi: number | null; at: string | null } | null;
+  values: {
+    soc: number | null;
+    soh: number | null;
+    v: number | null;
+    /** A, + = sạc. */
+    i: number | null;
+    w: number | null;
+    t: number | null;
+    t2: number | null;
+    tmos: number | null;
+    cells: number | null;
+    vmin: number | null;
+    vmax: number | null;
+    deltaMv: number | null;
+    cap: number | null;
+    full: number | null;
+    cycles: number | null;
+    chargeOn: boolean | null;
+    dischargeOn: boolean | null;
+    model: string | null;
+    errors: string[];
+  } | null;
+  valuesAt: string | null;
+  fresh: boolean;
+  scan: { at: string | null; items: { mac: string; rssi: number | null; name: string; current: boolean }[] } | null;
+}
+
+export type HybridBmsAction =
+  | { action: 'scan' | 'forget' | 'resume' }
+  | { action: 'select'; mac: string }
+  | { action: 'pause'; minutes: number };
+
 export interface HybridAdvanced {
   /** false: this STM32 firmware has no advanced menu. */
   supported: boolean;

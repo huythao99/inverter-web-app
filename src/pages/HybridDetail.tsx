@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BarChart3, CalendarClock, BarChart2, Download, Eye, History, Save, Settings } from 'lucide-react';
+import { ArrowLeft, BarChart3, BatteryMedium, CalendarClock, BarChart2, Download, Eye, History, Save, Settings } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ActivityLog } from '../components/ActivityLog';
+import { HybridBmsTab } from '../components/hybrid/HybridBmsTab';
 import { HybridEnergyFlow } from '../components/hybrid/HybridEnergyFlow';
 import { HybridFirmwareTab } from '../components/hybrid/HybridFirmwareTab';
 import { HybridStatusCard } from '../components/hybrid/HybridStatusCard';
@@ -19,6 +20,7 @@ import { useViewAccess } from '../services/viewAccess';
 import type { ViewAccess } from '../services/viewAccess';
 import {
   deleteHybrid,
+  getHybridBms,
   getHybridDevice,
   getHybridEnergy,
   getHybridLatest,
@@ -31,7 +33,7 @@ import { TypeChips } from '../components/ui/TypeChips';
 import { DeviceKindTile } from '../components/ui/DeviceKindIcon';
 import { ChargerStatusIndicator } from './ChargerDetail';
 
-type TabType = 'overview' | 'chart' | 'settings' | 'schedule' | 'update' | 'history';
+type TabType = 'overview' | 'battery' | 'chart' | 'settings' | 'schedule' | 'update' | 'history';
 
 /**
  * Hybrid (inverter biến áp sắt, STM32 HINVLF v1): luồng năng lượng, trạng
@@ -89,6 +91,15 @@ export function HybridDetail() {
     enabled: !!deviceId,
   });
 
+  // Tab "Pin" chỉ hiện với máy có BMS (hoặc mạch đọc BMS).
+  const bmsQuery = useQuery({
+    queryKey: ['hybrid-bms', deviceId],
+    queryFn: () => getHybridBms(deviceId!),
+    enabled: !!deviceId,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+
   const commandMutation = useMutation({
     mutationFn: (cmd: HybridCommand) => sendHybridCommand(deviceId!, cmd),
     onSuccess: () => {
@@ -141,6 +152,7 @@ export function HybridDetail() {
   // Technician with "view": no settings / update screens.
   const tabs = [
     { id: 'overview' as TabType, label: 'Tổng quan', icon: BarChart3 },
+    ...(bmsQuery.data?.show ? [{ id: 'battery' as TabType, label: 'Pin', icon: BatteryMedium }] : []),
     { id: 'chart' as TabType, label: 'Biểu đồ', icon: BarChart2 },
     ...(readOnly
       ? []
@@ -277,6 +289,8 @@ export function HybridDetail() {
             )}
           </div>
         )}
+
+        {activeTab === 'battery' && deviceId && <HybridBmsTab deviceId={deviceId} readOnly={readOnly} />}
 
         {activeTab === 'chart' && deviceId && <HybridEnergyChart deviceId={deviceId} />}
 

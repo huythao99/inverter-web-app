@@ -14,6 +14,8 @@ import type {
   ChartDataPoint,
   GridTieStatus,
   HybridDevice,
+  HybridBms,
+  HybridBmsAction,
   HybridCommand,
   HybridConfig,
   HybridEnergy,
@@ -589,6 +591,17 @@ export const getHybridHwtest = async (deviceId: string): Promise<HybridHwtest> =
 
 export const setHybridHwtest = async (deviceId: string, v: number): Promise<{ v: number; requestAt: string }> => {
   const response = await api.post(`/hybrids/${deviceId}/hwtest`, { v });
+  return response.data;
+};
+
+// BMS của pin: số liệu, mạch Bluetooth, kết quả quét; lệnh trả về trạng thái mới.
+export const getHybridBms = async (deviceId: string): Promise<HybridBms> => {
+  const response = await api.get(`/hybrids/${deviceId}/bms`);
+  return response.data;
+};
+
+export const sendHybridBms = async (deviceId: string, action: HybridBmsAction): Promise<HybridBms> => {
+  const response = await api.post(`/hybrids/${deviceId}/bms`, action);
   return response.data;
 };
 
